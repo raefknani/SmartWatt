@@ -8,9 +8,9 @@
   --color-critical: #dc3c3d;
   --color-good: #0aac23;
   --color-warning: #fbb315;
-  --color-tile: #272a57;
+  --color-tile: #ffffff;
 }
 
 body {
-  @apply bg-[#14123a] text-white antialiased;
+  @apply bg-[#f4f8ff] text-slate-900 antialiased;
 }

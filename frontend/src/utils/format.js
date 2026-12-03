@@ -32,3 +32,10 @@ export function hhmm(iso) {
     minute: '2-digit',
   }).format(new Date(iso))
 }
+
+export function dateTime(iso) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(iso))
+}

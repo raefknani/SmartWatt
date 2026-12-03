@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-load: #257de0;
+  --color-solar: #f47230;
+  --color-battery: #00b894;
+  --color-grid: #6a4ce2;
+  --color-critical: #dc3c3d;
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+}
+
+body {
+  @apply bg-slate-100 text-slate-900 antialiased;
+}

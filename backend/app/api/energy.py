@@ -7,11 +7,12 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
-from sqlalchemy import case, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import SIM_MINUTES_PER_TICK
-from ..models import Device, DeviceMeasurement, EnergySnapshot
+from ..models import Device, DeviceMeasurement, EnergySnapshot, Setting
+from ..schemas import HouseThresholdIn
 from ..services import (
     calculate_totals,
     energy_by_device_measurements,
@@ -34,6 +35,33 @@ def energy_live() -> dict:
     if simulation_engine.latest is None:
         raise HTTPException(status_code=503, detail="Simulation non initialisée.")
     return jsonable_encoder(simulation_engine.latest)
+
+
+@router.get("/thresholds")
+def get_thresholds(db: Session = Depends(get_db)) -> dict[str, float]:
+    from ..config import DEFAULT_HOUSE_MAX_POWER_W
+
+    setting = db.get(Setting, "house_max_power_w")
+    return {
+        "house_max_power_w": (
+            float(setting.value) if setting else DEFAULT_HOUSE_MAX_POWER_W
+        )
+    }
+
+
+@router.put("/thresholds")
+def update_thresholds(
+    data: HouseThresholdIn,
+    db: Session = Depends(get_db),
+) -> dict[str, float]:
+    setting = db.get(Setting, "house_max_power_w")
+    if setting is None:
+        setting = Setting(key="house_max_power_w", value=str(data.house_max_power_w))
+        db.add(setting)
+    else:
+        setting.value = str(data.house_max_power_w)
+    db.commit()
+    return {"house_max_power_w": data.house_max_power_w}
 
 
 @router.get("/stream")

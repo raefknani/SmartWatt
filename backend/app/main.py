@@ -2,7 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import CORS_ORIGINS, TICK_SECONDS
@@ -10,8 +10,10 @@ from .database import Base, SessionLocal, engine
 from . import models  # noqa: F401
 from .seed import seed_database
 from .simulation.engine import engine as simulation_engine
+from .api import alerts, devices, energy, simulation
 
 logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -65,6 +67,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(devices.router, prefix="/api")
+app.include_router(energy.router, prefix="/api")
+app.include_router(alerts.router, prefix="/api")
+app.include_router(simulation.router, prefix="/api")
+
 
 @app.get("/api/health")
 def health() -> dict:
@@ -75,8 +82,3 @@ def health() -> dict:
     }
 
 
-@app.get("/api/energy/live")
-def energy_live() -> dict:
-    if simulation_engine.latest is None:
-        raise HTTPException(status_code=503, detail="Simulation non initialisée.")
-    return simulation_engine.latest.__dict__

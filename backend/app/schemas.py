@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 PROFILE = Literal[
@@ -20,6 +20,8 @@ PROFILE = Literal[
 
 
 class RoomOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
 
@@ -57,6 +59,8 @@ class DeviceOut(BaseModel):
 
 
 class AlertOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     ts: datetime
     type: Literal["house_threshold", "device_threshold", "battery_low"]

@@ -21,7 +21,7 @@ from ..models import (
     EnergySnapshot,
     Setting,
 )
-from ..services import period_bounds
+from ..services import calculate_totals, period_bounds
 from .devices import DeviceTwin
 from .energy_balance import Balance, compute_balance
 from .solar import SolarTwin
@@ -510,6 +510,15 @@ class SimulationEngine:
             snapshot.cloud_cover,
             powers,
         )
+        self.latest.has_active_alerts = (
+            db.scalar(
+                select(Alert.id)
+                .where(Alert.acknowledged.is_(False))
+                .limit(1)
+            )
+            is not None
+        )
+        self.version += 1
 
     def _make_live_state(
         self,
@@ -568,24 +577,14 @@ class SimulationEngine:
             if isinstance(balance, Balance)
             else balance.soc_pct
         )
-        today = {
-            "consumption_kwh": consumption_kwh,
-            "production_kwh": production_kwh,
-            "import_kwh": import_kwh,
-            "export_kwh": export_kwh,
-            "battery_charge_kwh": battery_charge_kwh,
-            "battery_discharge_kwh": battery_discharge_kwh,
-            "self_consumption_pct": (
-                (production_kwh - export_kwh) / production_kwh * 100
-                if production_kwh
-                else 0.0
-            ),
-            "autonomy_pct": (
-                (consumption_kwh - import_kwh) / consumption_kwh * 100
-                if consumption_kwh
-                else 0.0
-            ),
-        }
+        today = calculate_totals(
+            consumption_kwh,
+            production_kwh,
+            import_kwh,
+            export_kwh,
+            battery_charge_kwh,
+            battery_discharge_kwh,
+        )
         return LiveState(
             ts=ts,
             weather=self.weather,

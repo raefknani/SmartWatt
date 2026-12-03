@@ -1,0 +1,32 @@
+import os
+from pathlib import Path
+
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./smartwatt.db")
+SEED = int(os.getenv("SEED", "42"))
+TICK_SECONDS = int(os.getenv("TICK_SECONDS", "2"))
+SIM_MINUTES_PER_TICK = int(os.getenv("SIM_MINUTES_PER_TICK", "5"))
+BACKFILL_DAYS = int(os.getenv("BACKFILL_DAYS", "30"))
+PV_PEAK_W = int(os.getenv("PV_PEAK_W", "5000"))
+PV_SYSTEM_EFFICIENCY = float(os.getenv("PV_SYSTEM_EFFICIENCY", "0.85"))
+BATTERY_CAPACITY_WH = int(os.getenv("BATTERY_CAPACITY_WH", "10000"))
+BATTERY_MAX_CHARGE_W = int(os.getenv("BATTERY_MAX_CHARGE_W", "3000"))
+BATTERY_MAX_DISCHARGE_W = int(os.getenv("BATTERY_MAX_DISCHARGE_W", "3000"))
+BATTERY_EFFICIENCY = float(os.getenv("BATTERY_EFFICIENCY", "0.95"))
+BATTERY_SOC_MIN = float(os.getenv("BATTERY_SOC_MIN", "0.10"))
+BATTERY_SOC_MAX = float(os.getenv("BATTERY_SOC_MAX", "1.0"))
+PRICE_IMPORT_PER_KWH = float(os.getenv("PRICE_IMPORT_PER_KWH", "0.20"))
+PRICE_EXPORT_PER_KWH = float(os.getenv("PRICE_EXPORT_PER_KWH", "0.08"))
+CURRENCY = os.getenv("CURRENCY", "€")
+DEFAULT_HOUSE_MAX_POWER_W = int(os.getenv("DEFAULT_HOUSE_MAX_POWER_W", "6000"))
+
+
+def _cors_origins() -> list[str]:
+    value = os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+    return [origin.strip() for origin in value.split(",") if origin.strip()]
+
+
+CORS_ORIGINS = _cors_origins()

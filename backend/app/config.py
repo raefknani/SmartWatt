@@ -1,6 +1,13 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+# Charge le .env de la racine du projet (créé par `elevenlabs onboard init`)
+# AVANT toute lecture de variable. Les variables déjà définies (Vercel, shell)
+# restent prioritaires : override=False.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./smartwatt.db")
 SEED = int(os.getenv("SEED", "42"))
@@ -42,3 +49,13 @@ def _cors_origins() -> list[str]:
 
 
 CORS_ORIGINS = _cors_origins()
+
+
+# --- Voix (ElevenLabs) : la clé ELEVENLABS_API_KEY reste côté serveur ---------
+ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb")  # George (voix prédéfinie)
+ELEVENLABS_TTS_MODEL = os.getenv("ELEVENLABS_TTS_MODEL", "eleven_v4")
+ELEVENLABS_STT_MODEL = os.getenv("ELEVENLABS_STT_MODEL", "scribe_v3")
+
+
+def voice_enabled() -> bool:
+    return bool(os.getenv("ELEVENLABS_API_KEY"))

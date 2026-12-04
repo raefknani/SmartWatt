@@ -146,6 +146,22 @@ Réponse `200` :
 → `{"suggestions": ["Qu'est-ce qui se passe maintenant ?", "..."]}`
 (questions de départ affichées dans l'interface).
 
+## Voix de l'assistant (ElevenLabs)
+
+La clé `ELEVENLABS_API_KEY` reste côté serveur (fichier `.env` à la racine en
+local, variable d'environnement du projet backend sur Vercel).
+
+- `GET /voice/status` → `{"enabled": true}` : le frontend masque micro et
+  haut-parleur si `false`.
+- `POST /voice/tts {"text": "..."}` → `200 audio/mpeg` (MP3)
+  - `text` : 1 à 1 500 caractères, sinon `422`
+  - modèle `eleven_v4`, voix George, `language_code="fr"`
+- `POST /voice/stt` (multipart, champ `audio`) → `{"text": "...", "language_code": "fra"}`
+  - WebM/Opus, MP4, MP3, WAV… ; 4 Mo maximum (`413`), vide → `422`
+  - modèle `scribe_v3`, français, sans mots de remplissage
+- Erreurs communes : `503` voix non configurée, `502` service ElevenLabs
+  indisponible ou clé refusée, `429` quota atteint.
+
 ## Schémas
 
 ### DeviceIn

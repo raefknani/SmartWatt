@@ -40,7 +40,7 @@ export function ChartTooltip({ active, payload, label, formatLabel = hhmm, forma
 /** Production et consommation sur les dernières 24 h simulées (W, axe en kW). */
 export function PowerChart({ points }) {
   return (
-    <div className="h-64 w-full">
+    <div className="h-64 w-full lg:h-80">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
@@ -53,7 +53,7 @@ export function PowerChart({ points }) {
           </defs>
           <CartesianGrid stroke={NEUTRAL.line} vertical={false} />
           <XAxis dataKey="ts" tickFormatter={hhmm} minTickGap={48} stroke={NEUTRAL.ink3} tick={{ fontSize: 12 }} tickLine={false} axisLine={{ stroke: NEUTRAL.line }} />
-          <YAxis tickFormatter={(value) => formatNumber(value / 1000, 1)} width={44} stroke={NEUTRAL.ink3} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} unit=" kW" />
+          <YAxis tickFormatter={(value) => `${formatNumber(value / 1000, 1)} kW`} width={56} stroke={NEUTRAL.ink3} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
           <Tooltip content={<ChartTooltip />} cursor={{ stroke: NEUTRAL.lineStrong }} />
           {SERIES.map((serie) => (
             <Area

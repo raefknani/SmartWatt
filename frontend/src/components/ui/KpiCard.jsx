@@ -12,7 +12,7 @@ export function KpiCard({ label, icon: Icon, tone = 'neutral', value, unit, capt
   return (
     <article
       className={cx(
-        'flex min-w-0 flex-col rounded-card border bg-surface p-4 shadow-card transition-colors duration-200 sm:p-5',
+        'flex h-full min-w-0 flex-col rounded-card border bg-surface p-4 shadow-card transition-colors duration-200 sm:p-5',
         alert ? 'border-danger bg-danger-soft' : 'border-line',
       )}
     >

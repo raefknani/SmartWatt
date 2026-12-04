@@ -2,7 +2,7 @@ import { Info } from 'lucide-react'
 import { useId } from 'react'
 
 /** Petite explication au survol ou au focus clavier (pas seulement au survol). */
-export function InfoTip({ children, label = 'Plus d’informations' }) {
+export function InfoTip({ children, label = 'Plus d’informations', align = 'center' }) {
   const id = useId()
   return (
     <span className="group relative inline-flex">
@@ -12,7 +12,10 @@ export function InfoTip({ children, label = 'Plus d’informations' }) {
       <span
         id={id}
         role="tooltip"
-        className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-60 -translate-x-1/2 rounded-control bg-ink px-3 py-2 text-xs font-normal leading-relaxed text-white opacity-0 shadow-pop transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+        // display:none tant que fermé : une bulle invisible élargirait la page sur mobile.
+        className={`pointer-events-none absolute bottom-full z-30 mb-2 hidden w-56 max-w-[calc(100vw-2rem)] rounded-control bg-ink px-3 py-2 text-xs font-normal leading-relaxed text-white shadow-pop group-focus-within:block group-hover:block ${
+          align === 'end' ? 'right-0' : align === 'start' ? 'left-0' : 'left-1/2 -translate-x-1/2'
+        }`}
       >
         {children}
       </span>

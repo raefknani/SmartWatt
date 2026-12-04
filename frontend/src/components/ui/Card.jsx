@@ -5,7 +5,7 @@ export function Card({ title, subtitle, icon: Icon, action, className, bodyClass
   return (
     <Tag className={cx('min-w-0 rounded-card border border-line bg-surface shadow-card', className)} {...rest}>
       {(title || action) && (
-        <header className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5">
+        <header className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             {Icon && <Icon className="size-4 shrink-0 text-ink-3" aria-hidden="true" />}
             <div className="min-w-0">

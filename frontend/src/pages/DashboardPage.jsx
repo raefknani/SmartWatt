@@ -47,10 +47,10 @@ function SocGauge({ value }) {
   )
 }
 
-function Metric({ label, value, tip }) {
+function Metric({ label, value, tip, tipAlign }) {
   return (
     <div className="rounded-control bg-subtle px-3 py-2.5">
-      <dt className="flex items-center gap-1 text-xs text-ink-3">{label}{tip && <InfoTip>{tip}</InfoTip>}</dt>
+      <dt className="flex items-center gap-1 text-xs text-ink-3">{label}{tip && <InfoTip align={tipAlign}>{tip}</InfoTip>}</dt>
       <dd className="num mt-0.5 text-lg font-bold text-ink">{value}</dd>
     </div>
   )
@@ -155,9 +155,11 @@ export default function DashboardPage({ live, liveHistory, onNavigate }) {
         subtitle="24 dernières heures simulées"
         icon={ChartArea}
         className="col-span-12 lg:col-span-7"
-        action={<ChartLegend items={POWER_SERIES.map((serie) => ({ ...serie, value: formatPower(live[serie.key]) }))} />}
       >
-        {dayPoints === null ? <Skeleton className="h-64 w-full" /> : <PowerChart points={chartPoints} />}
+        <ChartLegend items={POWER_SERIES.map((serie) => ({ ...serie, value: formatPower(live[serie.key]) }))} />
+        <div className="mt-3">
+          {dayPoints === null ? <Skeleton className="h-64 w-full lg:h-80" /> : <PowerChart points={chartPoints} />}
+        </div>
       </Card>
 
       <Card title="Appareils les plus actifs" subtitle="Part de la consommation actuelle" icon={Activity} className="col-span-12 md:col-span-6 xl:col-span-4">
@@ -170,11 +172,13 @@ export default function DashboardPage({ live, liveHistory, onNavigate }) {
           <Metric label="Produite" value={formatEnergy(today?.production_kwh)} />
           <Metric
             label="Autoconsommation"
+            tipAlign="start"
             value={today?.production_kwh > 0 ? formatPercent(today.self_consumption_pct) : '—'}
             tip="Part de la production solaire consommée sur place (non exportée)."
           />
           <Metric
             label="Autonomie"
+            tipAlign="end"
             value={today?.consumption_kwh > 0 ? formatPercent(today.autonomy_pct) : '—'}
             tip="Part de la consommation couverte sans le réseau (solaire + batterie)."
           />

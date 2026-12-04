@@ -18,6 +18,7 @@ import { NAV_ITEMS } from './components/layout/navigation'
 import { Sidebar } from './components/layout/Sidebar'
 import { Button, PageHeader } from './components/ui'
 import ChatbotPage from './pages/ChatbotPage'
+import DashboardPage from './pages/DashboardPage'
 import { api } from './services/api'
 import { COLORS, dateTime, formatSimTime, hhmm, kwh, pct, watts } from './utils/format'
 
@@ -120,7 +121,7 @@ function App() {
       const data = await api.live()
       setLive(data)
       setHistory((points) =>
-        [...points, { t: hhmm(data.ts), load: data.load_w, pv: data.pv_w }].slice(-MAX_POINTS),
+        [...points, { ts: data.ts, load_w: data.load_w, pv_w: data.pv_w }].slice(-MAX_POINTS),
       )
       setUnavailable(false)
     } catch {
@@ -204,11 +205,6 @@ function App() {
     refreshEnergyHistory(historyPeriod)
   }, [historyPeriod, summaryPeriod])
 
-  const net = live ? live.grid_import_w - live.grid_export_w : 0
-  const selfUse = live && live.pv_w > 0
-    ? Math.min(100, ((live.pv_w - live.grid_export_w) / live.pv_w) * 100)
-    : 0
-  const lowBattery = live && live.soc_pct < 20
   const activeAlerts = alerts.filter((alert) => !alert.acknowledged)
   const estimatedCost = summary
     ? summary.import_kwh * Number(importRate) - summary.export_kwh * Number(exportRate)
@@ -378,54 +374,7 @@ function App() {
           </div>
         )}
 
-      {tab === 'dashboard' && (
-        <section aria-label="Données énergétiques en direct" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
-          <Tile title="Consommation">
-            <p className="mt-4 text-2xl font-bold">{live ? watts(live.load_w) : '—'}</p>
-            <p className="mt-1 text-xs text-slate-500">maintenant</p>
-            <div className="mt-4 h-1 rounded bg-load" />
-          </Tile>
-          <Tile title="Production solaire">
-            <p className="mt-4 text-2xl font-bold">{live ? watts(live.pv_w) : '—'}</p>
-            <p className="mt-1 text-xs text-slate-500">maintenant</p>
-            <div className="mt-4 h-1 rounded bg-solar" />
-          </Tile>
-          <Tile title="Batterie" className={`border-2 ${lowBattery ? 'border-critical' : 'border-good'}`}>
-            <p className="mt-4 text-2xl font-bold">{live ? pct(live.soc_pct) : '—'}</p>
-            <p className="mt-1 text-xs text-slate-500">{lowBattery ? 'niveau faible' : 'niveau correct'}</p>
-            <div className="mt-4 h-1 rounded bg-blue-100">
-              <div className="h-1 rounded bg-battery" style={{ width: `${live?.soc_pct ?? 0}%` }} />
-            </div>
-          </Tile>
-          <Tile title="Réseau">
-            <p className="mt-4 text-2xl font-bold">{live ? watts(Math.abs(net)) : '—'}</p>
-            <p className="mt-1 text-xs text-slate-500">{net < 0 ? 'export' : 'import'}</p>
-            <div className="mt-4 h-1 rounded bg-grid" />
-          </Tile>
-          <Tile title="Production vs consommation" className="min-[420px]:col-span-2 xl:col-span-3">
-            <div className="mt-2 h-44">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={history}>
-                  <CartesianGrid stroke="#dbeafe" vertical={false} />
-                  <XAxis dataKey="t" stroke="#64748b" tick={{ fontSize: 12 }} />
-                  <YAxis stroke="#64748b" tick={{ fontSize: 12 }} width={55} />
-                  <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #bfdbfe', color: '#0f172a' }} />
-                  <Area type="monotone" dataKey="load" name="Consommation (W)" stroke={COLORS.load} fill={COLORS.load} fillOpacity={0.25} isAnimationActive={false} />
-                  <Area type="monotone" dataKey="pv" name="Solaire (W)" stroke={COLORS.solar} fill={COLORS.solar} fillOpacity={0.25} isAnimationActive={false} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Tile>
-          <Tile title="Système">
-            <p className={`mt-3 text-xl font-bold ${unavailable ? 'text-critical' : 'text-good'}`}>
-              {unavailable ? '▼ Hors ligne' : '▲ En ligne'}
-            </p>
-            <p className="mt-4 text-xs text-slate-500">Autoconsommation</p>
-            <p className="text-xl font-semibold">{live ? pct(selfUse) : '—'}</p>
-            <p className="mt-3 text-xs text-slate-500">{live ? live.weather : 'Météo indisponible'}</p>
-          </Tile>
-        </section>
-      )}
+      {tab === 'dashboard' && <DashboardPage live={live} liveHistory={history} onNavigate={setTab} />}
 
       {tab === 'devices' && (
         <section>

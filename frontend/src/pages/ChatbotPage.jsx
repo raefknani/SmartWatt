@@ -59,18 +59,18 @@ export default function ChatbotPage() {
   const suggestions = messages.length === 0 ? starters : lastAssistant?.response?.suggestions
 
   return (
-    <section className="flex h-[calc(100vh-7rem)] min-h-[28rem] flex-col rounded-lg border border-blue-200 bg-tile shadow-sm">
-      <header className="flex items-center justify-between gap-3 border-b border-blue-100 px-4 py-3">
+    <section className="flex h-[calc(100dvh-12rem)] min-h-[28rem] flex-col rounded-card border border-line bg-surface shadow-card">
+      <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold">Assistant SmartWatt</h2>
-          <p className="text-xs text-slate-500">Réponses calculées à partir des données de la maison, sans chiffre inventé.</p>
+          <p className="text-xs text-ink-3">Réponses calculées à partir des données de la maison, sans chiffre inventé.</p>
         </div>
         {messages.length > 0 && (
           <button
             type="button"
             onClick={() => { setMessages([]); setError('') }}
             disabled={loading}
-            className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs text-blue-700"
+            className="rounded-control border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
           >
             Nouvelle conversation
           </button>

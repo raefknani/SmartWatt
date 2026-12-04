@@ -14,7 +14,7 @@ export default function ChatInput({ onSend, disabled }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-end gap-2 border-t border-blue-100 p-3">
+    <form onSubmit={submit} className="flex items-end gap-2 border-t border-line p-3">
       <label htmlFor="chat-input" className="sr-only">Votre question</label>
       <textarea
         id="chat-input"
@@ -28,12 +28,12 @@ export default function ChatInput({ onSend, disabled }) {
           // Entrée envoie, Maj+Entrée ajoute une ligne.
           if (event.key === 'Enter' && !event.shiftKey) submit(event)
         }}
-        className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50"
+        className="max-h-32 min-h-10 flex-1 resize-none rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3 disabled:bg-subtle"
       />
       <button
         type="submit"
         disabled={disabled || !value.trim()}
-        className="h-10 shrink-0 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-10 shrink-0 rounded-control bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         Envoyer
       </button>

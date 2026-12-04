@@ -7,7 +7,7 @@ const SOURCE_LINE = /\n?\(Données simulées au [^)]*\)\s*$/
 function RankingTable({ ranking }) {
   return (
     <table className="mt-2 w-full text-left text-xs">
-      <thead className="text-slate-500">
+      <thead className="text-ink-3">
         <tr>
           <th className="py-1 pr-2 font-medium">Appareil</th>
           <th className="py-1 pr-2 text-right font-medium">Énergie</th>
@@ -16,10 +16,10 @@ function RankingTable({ ranking }) {
       </thead>
       <tbody>
         {ranking.map((row) => (
-          <tr key={row.device_id} className="border-t border-blue-100">
+          <tr key={row.device_id} className="border-t border-line">
             <td className="py-1 pr-2">{row.name}</td>
-            <td className="py-1 pr-2 text-right tabular-nums">{kwh(row.energy_kwh)}</td>
-            <td className="py-1 text-right tabular-nums">{pct(row.share_pct)}</td>
+            <td className="py-1 pr-2 num text-right">{kwh(row.energy_kwh)}</td>
+            <td className="py-1 num text-right">{pct(row.share_pct)}</td>
           </tr>
         ))}
       </tbody>
@@ -40,15 +40,15 @@ export default function ChatMessage({ message }) {
         <div
           className={`whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
             isUser
-              ? 'rounded-br-sm bg-blue-600 text-white'
-              : 'rounded-bl-sm border border-blue-100 bg-white text-slate-800 shadow-sm'
+              ? 'rounded-br-sm bg-brand text-white'
+              : 'rounded-bl-sm border border-line bg-surface text-ink shadow-card'
           }`}
         >
           {text}
           {ranking?.length > 0 && <RankingTable ranking={ranking} />}
         </div>
         {hasSource && (
-          <span className="mt-1 px-1 text-[11px] text-slate-400">
+          <span className="mt-1 px-1 text-[11px] text-ink-3">
             Données simulées · {dateTime(response.sources.sim_time)}
           </span>
         )}

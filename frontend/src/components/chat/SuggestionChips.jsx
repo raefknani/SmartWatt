@@ -8,7 +8,7 @@ export default function SuggestionChips({ suggestions, onPick, disabled }) {
           type="button"
           disabled={disabled}
           onClick={() => onPick(suggestion)}
-          className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-left text-xs text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+          className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-left text-xs font-medium text-ink-2 transition-colors duration-150 hover:border-ink-3 hover:text-ink disabled:opacity-50"
         >
           {suggestion}
         </button>

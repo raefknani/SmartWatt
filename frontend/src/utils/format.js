@@ -101,8 +101,7 @@ export function relativeTime(iso, referenceIso) {
   return RELATIVE.format(Math.round(hours / 24), 'day')
 }
 
-/* ------------------------------------------- compatibilité (Assistant) */
-export { FLOW as COLORS } from '../styles/colors'
+/* ------------------------------------------- alias utilisés par l'Assistant */
 export const watts = formatPower
 export const kwh = formatEnergy
 export const pct = (value) => formatPercent(value, 1)

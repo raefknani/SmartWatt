@@ -1,13 +1,6 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
-/* Anciennes couleurs encore utilisées par des écrans non migrés (supprimées à la fin). */
-@theme {
-  --color-good: #16a34a;
-  --color-critical: #dc2626;
-  --color-tile: #ffffff;
-}
-
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;

@@ -97,6 +97,19 @@ export function ChatProvider({ children }) {
     setUnread(false)
   }, [])
 
+  // Ancien lien vers la page Assistant (#assistant) : on redirige vers le
+  // tableau de bord et on ouvre le widget, pour ne pas casser les favoris.
+  useEffect(() => {
+    const openFromLegacyLink = () => {
+      if (window.location.hash !== '#assistant') return
+      window.history.replaceState(null, '', '#dashboard')
+      open()
+    }
+    openFromLegacyLink()
+    window.addEventListener('hashchange', openFromLegacyLink)
+    return () => window.removeEventListener('hashchange', openFromLegacyLink)
+  }, [open])
+
   const value = useMemo(() => ({
     messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle, launcherRef,
   }), [messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle])

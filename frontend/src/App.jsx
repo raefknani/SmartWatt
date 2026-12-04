@@ -7,7 +7,6 @@ import { NAV_ITEMS } from './components/layout/navigation'
 import { Sidebar } from './components/layout/Sidebar'
 import { Button, PageHeader } from './components/ui'
 import AlertsPage from './pages/AlertsPage'
-import ChatbotPage from './pages/ChatbotPage'
 import DashboardPage from './pages/DashboardPage'
 import DevicesPage from './pages/DevicesPage'
 import HistoryPage from './pages/HistoryPage'
@@ -45,6 +44,8 @@ async function migrateLegacyRates(serverSettings) {
   }
 }
 
+// « #assistant » (ancienne page) n'est plus une page : il retombe sur le tableau
+// de bord, et ChatProvider ouvre le widget (voir context/ChatContext.jsx).
 const tabFromHash = () => {
   const key = window.location.hash.slice(1)
   return NAV_ITEMS.some((item) => item.key === key) ? key : 'dashboard'
@@ -193,11 +194,6 @@ function App() {
           <AlertsPage alerts={alerts} live={live} loaded={alertsLoaded} onRefresh={() => Promise.all([refreshLive(), refreshAlerts()])} />
         )}
         {tab === 'settings' && <SettingsPage live={live} rates={rates} onSaveRates={saveRates} onScenarioChanged={refreshLive} />}
-
-        {/* Toujours monté (simplement masqué) pour conserver la conversation quand on change d'onglet. */}
-        <div hidden={tab !== 'assistant'}>
-          <ChatbotPage />
-        </div>
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-ink-3">
           <span>SmartWatt · jumeau numérique de gestion énergétique</span>

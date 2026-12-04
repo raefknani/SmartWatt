@@ -26,7 +26,7 @@ export default function ChatInput({ onSend, disabled, inputRef }) {
         rows={1}
         maxLength={MAX_LENGTH}
         value={value}
-        placeholder="Posez une question sur votre énergie…"
+        placeholder="Posez votre question…"
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
           // Entrée envoie, Maj+Entrée ajoute une ligne.

@@ -1,6 +1,13 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+# Charge le .env de la racine du projet (créé par `elevenlabs onboard init`)
+# AVANT toute lecture de variable. Les variables déjà définies (Vercel, shell)
+# restent prioritaires : override=False.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./smartwatt.db")
 SEED = int(os.getenv("SEED", "42"))
@@ -19,6 +26,12 @@ PRICE_IMPORT_PER_KWH = float(os.getenv("PRICE_IMPORT_PER_KWH", "0.20"))
 PRICE_EXPORT_PER_KWH = float(os.getenv("PRICE_EXPORT_PER_KWH", "0.08"))
 CURRENCY = os.getenv("CURRENCY", "€")
 DEFAULT_HOUSE_MAX_POWER_W = int(os.getenv("DEFAULT_HOUSE_MAX_POWER_W", "6000"))
+# Valeurs par défaut de GET /api/settings (identiques à l'ancien localStorage du frontend).
+DEFAULT_TARIFF_EUR_KWH = float(os.getenv("DEFAULT_TARIFF_EUR_KWH", "0.25"))
+DEFAULT_EXPORT_CREDIT_EUR_KWH = float(os.getenv("DEFAULT_EXPORT_CREDIT_EUR_KWH", "0"))
+DEFAULT_GRID_CO2_KG_KWH = float(os.getenv("DEFAULT_GRID_CO2_KG_KWH", "0.4"))
+# Couche LLM optionnelle du chatbot (désactivée : moteur d'intentions pur Python).
+CHAT_LLM_ENABLED = os.getenv("CHAT_LLM_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
 
 
 def _cors_origins() -> list[str]:
@@ -36,3 +49,13 @@ def _cors_origins() -> list[str]:
 
 
 CORS_ORIGINS = _cors_origins()
+
+
+# --- Voix (ElevenLabs) : la clé ELEVENLABS_API_KEY reste côté serveur ---------
+ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb")  # George (voix prédéfinie)
+ELEVENLABS_TTS_MODEL = os.getenv("ELEVENLABS_TTS_MODEL", "eleven_v4")
+ELEVENLABS_STT_MODEL = os.getenv("ELEVENLABS_STT_MODEL", "scribe_v3")
+
+
+def voice_enabled() -> bool:
+    return bool(os.getenv("ELEVENLABS_API_KEY"))

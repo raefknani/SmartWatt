@@ -45,7 +45,8 @@ Les champs JSON utilisent `snake_case`. Les unités figurent dans les noms :
   - `week` : moyennes horaires
   - `month` : moyennes journalières
 - `GET /energy/summary?period=today|yesterday|week|month`
-  - `{period,start,end,...Totals,devices:[{device_id,name,energy_kwh}]}`
+  - `{period,start,end,snapshot_count,...Totals,devices:[{device_id,name,energy_kwh}]}`
+  - `snapshot_count = 0` : aucune donnée sur la période
 
 ## Seuils
 
@@ -76,10 +77,90 @@ Les champs JSON utilisent `snake_case`. Les unités figurent dans les noms :
 - `GET /ai/optimization` → `optimization`
 - `GET /ai/advice` → `advice`
 
+## Paramètres tarifaires
+
+Stockés dans la table `settings` (clé/valeur). Remplacent le localStorage du
+navigateur pour que le backend (et le chatbot) puissent calculer un coût.
+
+- `GET /settings` → `{tariff_eur_kwh, export_credit_eur_kwh, grid_co2_kg_kwh}`
+  - valeurs par défaut : `0.25`, `0`, `0.4`
+- `PUT /settings {tariff_eur_kwh, export_credit_eur_kwh, grid_co2_kg_kwh}` → même objet
+  - les trois champs sont obligatoires, `>= 0` ; sinon `422`
+
 ## Chatbot
 
-- `POST /chat {message}` → `{intent,answer,data,suggestions,sim_time}`
-- `GET /chat/suggestions` → suggestions disponibles
+Responsable : Personne 2 (backend). Route **sans état** : le serveur ne garde
+aucune conversation ; le client renvoie ses derniers messages dans `history`.
+
+### `POST /chat`
+
+Requête :
+
+```json
+{
+  "message": "Quel appareil consomme le plus aujourd'hui ?",
+  "history": [
+    {"role": "user", "content": "..."},
+    {"role": "assistant", "content": "..."}
+  ]
+}
+```
+
+- `message` : 1 à 500 caractères (espaces retirés) ; sinon `422`.
+- `history` : optionnel ; seuls les 6 derniers messages sont lus. Sert
+  uniquement à résoudre les relances (« et hier ? », « et lui ? »).
+
+Réponse `200` :
+
+```json
+{
+  "answer": "Aujourd'hui, l'appareil qui consomme le plus est « Chauffe-eau » : 2,10 kWh (38 % du total).
+(Données simulées au 04/12 à 03:05)",
+  "intent": "top_appareil",
+  "confidence": 0.86,
+  "entities": {"period": "today", "device_id": null, "device_name": null, "room": null},
+  "data": {
+    "period": {"key": "today", "label": "aujourd'hui", "days": 1},
+    "has_data": true,
+    "total_kwh": 5.5,
+    "ranking": [{"device_id": 5, "name": "Chauffe-eau", "energy_kwh": 2.1, "share_pct": 38.0}]
+  },
+  "suggestions": ["Combien consomme « Chauffe-eau » maintenant ?", "Comment réduire ma facture ?"],
+  "sources": {"tools": ["get_device_ranking"], "sim_time": "2026-12-04T03:05:00"}
+}
+```
+
+- Chaque nombre de `answer` provient de `data` (arrondi, ou W → kW).
+- `intent` : `consommation_totale`, `top_appareil`, `production_solaire`,
+  `etat_instantane`, `conso_appareil`, `bon_moment`, `anomalies`, `batterie`,
+  `alertes`, `reduire_facture`, `cout`, `salutation`, `aide`, `inconnu`.
+- `entities.period` : `now`, `today`, `yesterday`, `week` (7 derniers jours),
+  `month` (30 derniers jours) ; `null` si aucun outil n'a été appelé.
+- `data.has_data = false` : aucune mesure sur la période, la réponse le dit.
+- `sources.tools` vide (`aide`, `salutation`, `inconnu`, appareil inconnu) :
+  la réponse ne contient aucun chiffre.
+- `503` si la simulation n'est pas initialisée.
+
+### `GET /chat/suggestions`
+
+→ `{"suggestions": ["Qu'est-ce qui se passe maintenant ?", "..."]}`
+(questions de départ affichées dans l'interface).
+
+## Voix de l'assistant (ElevenLabs)
+
+La clé `ELEVENLABS_API_KEY` reste côté serveur (fichier `.env` à la racine en
+local, variable d'environnement du projet backend sur Vercel).
+
+- `GET /voice/status` → `{"enabled": true}` : le frontend masque micro et
+  haut-parleur si `false`.
+- `POST /voice/tts {"text": "..."}` → `200 audio/mpeg` (MP3)
+  - `text` : 1 à 1 500 caractères, sinon `422`
+  - modèle `eleven_v4`, voix George, `language_code="fr"`
+- `POST /voice/stt` (multipart, champ `audio`) → `{"text": "...", "language_code": "fra"}`
+  - WebM/Opus, MP4, MP3, WAV… ; 4 Mo maximum (`413`), vide → `422`
+  - modèle `scribe_v3`, français, sans mots de remplissage
+- Erreurs communes : `503` voix non configurée, `502` service ElevenLabs
+  indisponible ou clé refusée, `429` quota atteint.
 
 ## Schémas
 

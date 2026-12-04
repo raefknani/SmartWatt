@@ -10,14 +10,9 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import SIM_MINUTES_PER_TICK
-from ..models import Device, DeviceMeasurement, EnergySnapshot, Setting
+from ..models import EnergySnapshot, Setting
 from ..schemas import HouseThresholdIn
-from ..services import (
-    calculate_totals,
-    energy_by_device_measurements,
-    period_bounds,
-)
+from ..services import compute_energy_summary
 from ..simulation.engine import engine as simulation_engine
 from .deps import get_db
 
@@ -169,62 +164,4 @@ def energy_summary(
     period: Literal["today", "yesterday", "week", "month"],
     db: Session = Depends(get_db),
 ) -> dict:
-    sim_time = _sim_time()
-    start, end = period_bounds(sim_time, period)
-    snapshots = list(
-        db.scalars(
-            select(EnergySnapshot).where(
-                EnergySnapshot.ts > start,
-                EnergySnapshot.ts <= end,
-            )
-        )
-    )
-    measurements = list(
-        db.execute(
-            select(DeviceMeasurement.device_id, DeviceMeasurement.energy_wh).where(
-                DeviceMeasurement.ts > start,
-                DeviceMeasurement.ts <= end,
-            )
-        )
-    )
-    consumption_kwh = sum(energy_wh for _, energy_wh in measurements) / 1000
-    step_hours = SIM_MINUTES_PER_TICK / 60
-    production_kwh = sum(snapshot.pv_w for snapshot in snapshots) * step_hours / 1000
-    import_kwh = sum(snapshot.grid_import_w for snapshot in snapshots) * step_hours / 1000
-    export_kwh = sum(snapshot.grid_export_w for snapshot in snapshots) * step_hours / 1000
-    battery_charge_kwh = (
-        sum(max(snapshot.battery_w, 0) for snapshot in snapshots) * step_hours / 1000
-    )
-    battery_discharge_kwh = (
-        sum(max(-snapshot.battery_w, 0) for snapshot in snapshots)
-        * step_hours
-        / 1000
-    )
-    totals = calculate_totals(
-        consumption_kwh,
-        production_kwh,
-        import_kwh,
-        export_kwh,
-        battery_charge_kwh,
-        battery_discharge_kwh,
-    )
-    device_energy = energy_by_device_measurements(measurements)
-    devices = list(
-        db.execute(
-            select(Device.id, Device.name).where(Device.id.in_(device_energy))
-        )
-    ) if device_energy else []
-    return {
-        "period": period,
-        "start": start,
-        "end": end,
-        **totals,
-        "devices": [
-            {
-                "device_id": device_id,
-                "name": name,
-                "energy_kwh": device_energy[device_id],
-            }
-            for device_id, name in devices
-        ],
-    }
+    return compute_energy_summary(db, _sim_time(), period)

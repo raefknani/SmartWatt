@@ -10,7 +10,7 @@ from .database import Base, SessionLocal, engine
 from . import models  # noqa: F401
 from .seed import seed_database
 from .simulation.engine import engine as simulation_engine
-from .api import alerts, devices, energy, simulation
+from .api import alerts, chat, devices, energy, settings, simulation, voice
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,9 @@ app.include_router(devices.router, prefix="/api")
 app.include_router(energy.router, prefix="/api")
 app.include_router(alerts.router, prefix="/api")
 app.include_router(simulation.router, prefix="/api")
+app.include_router(settings.router, prefix="/api")
+app.include_router(chat.router, prefix="/api")
+app.include_router(voice.router, prefix="/api")
 
 
 @app.get("/api/health")

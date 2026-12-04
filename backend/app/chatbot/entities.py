@@ -43,6 +43,9 @@ _FUZZY_STOPWORDS = {
     # (« consommation électrique » ne doit pas désigner le « Four électrique »).
     "electrique", "electriques", "electricite", "solaire", "total", "totale",
     "recharge", "charge", "decharge", "internet", "reseau",
+    # « surcharge » ressemble à « recharge » (ratio 0,82) : sans cela, une
+    # question sur la surcharge désignait la borne de recharge.
+    "surcharge", "surcharges", "alertes", "alerte", "cause", "causee",
 }
 FUZZY_THRESHOLD = 0.82
 

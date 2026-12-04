@@ -10,10 +10,10 @@ Dans les variables d'environnement du projet frontend, définir `VITE_API_BASE_U
 VITE_API_BASE_URL=https://smart-watt-api-theta.vercel.app/api
 ```
 
-Dans le projet Vercel du backend, définir `CORS_ORIGINS` avec l'origine du frontend (sans chemin ni slash final), par exemple :
+Le backend autorise `https://smartwatt-nu.vercel.app` par défaut. Pour autoriser d'autres origines (par exemple une URL de preview Vercel), définir `CORS_ORIGINS` dans le projet backend, avec des origines séparées par des virgules (sans chemin ni slash final) :
 
 ```text
-CORS_ORIGINS=https://smartwatt-nu.vercel.app
+CORS_ORIGINS=https://votre-preview.vercel.app
 ```
 
 Redéployer les deux projets après avoir modifié leurs variables. Sans `VITE_API_BASE_URL`, le frontend conserve le proxy local `/api`.

@@ -26,7 +26,13 @@ def _cors_origins() -> list[str]:
         "CORS_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173",
     )
-    return [origin.strip() for origin in value.split(",") if origin.strip()]
+    origins = [
+        origin.strip()
+        for origin in value.split(",")
+        if origin.strip()
+    ]
+    origins.append("https://smartwatt-nu.vercel.app")
+    return list(dict.fromkeys(origins))
 
 
 CORS_ORIGINS = _cors_origins()

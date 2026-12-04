@@ -1,5 +1,7 @@
 import { RefreshCw, TriangleAlert, WifiOff, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { AssistantLauncher } from './components/assistant/AssistantLauncher'
+import { AssistantPanel } from './components/assistant/AssistantPanel'
 import { LiveStatus } from './components/layout/LiveStatus'
 import { NAV_ITEMS } from './components/layout/navigation'
 import { Sidebar } from './components/layout/Sidebar'
@@ -157,7 +159,7 @@ function App() {
     <div className="min-h-screen md:pl-[4.5rem] lg:pl-64">
       <Sidebar tab={tab} onSelect={setTab} alertsCount={activeAlerts.length} />
 
-      <main className="mx-auto flex min-h-screen w-full max-w-[100rem] min-w-0 flex-col gap-5 px-4 pb-6 pt-5 sm:px-6 lg:px-8 lg:pt-7">
+      <main className="mx-auto flex min-h-screen w-full max-w-[100rem] min-w-0 flex-col gap-5 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pt-7">
         <PageHeader title={current.label} subtitle={current.subtitle}>
           <LiveStatus live={live} unavailable={unavailable} />
         </PageHeader>
@@ -202,6 +204,10 @@ function App() {
           <span className="num">Heure simulée : {formatSimTime(live?.ts)}</span>
         </footer>
       </main>
+
+      {/* Assistant : monté une seule fois, disponible sur toutes les pages. */}
+      <AssistantPanel />
+      <AssistantLauncher />
     </div>
   )
 }

@@ -25,7 +25,8 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-center gap-2 p-4 sm:items-end" aria-live="polite" role="status">
+      <div // pb-24 : les toasts passent au-dessus du bouton flottant de l'assistant.
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-center gap-2 px-4 pb-24 pt-4 sm:items-end sm:pr-6" aria-live="polite" role="status">
         {toasts.map((toast) => {
           const Icon = ICONS[toast.tone] || Info
           return (

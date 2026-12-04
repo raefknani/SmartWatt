@@ -12,9 +12,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { RefreshCw, TriangleAlert, WifiOff, X } from 'lucide-react'
+import { LiveStatus } from './components/layout/LiveStatus'
+import { NAV_ITEMS } from './components/layout/navigation'
+import { Sidebar } from './components/layout/Sidebar'
+import { Button, PageHeader } from './components/ui'
 import ChatbotPage from './pages/ChatbotPage'
 import { api } from './services/api'
-import { COLORS, dateTime, hhmm, kwh, pct, watts } from './utils/format'
+import { COLORS, dateTime, formatSimTime, hhmm, kwh, pct, watts } from './utils/format'
 
 const MAX_POINTS = 60
 const SCENARIOS = [
@@ -24,14 +29,6 @@ const SCENARIOS = [
 const PROFILES = [
   'fridge', 'oven', 'dishwasher', 'washing_machine', 'water_heater', 'tv',
   'lighting', 'air_conditioner', 'computer', 'router', 'ev_charger',
-]
-const NAV_ITEMS = [
-  ['dashboard', '◫', 'Tableau de bord'],
-  ['devices', '⌁', 'Appareils'],
-  ['history', '▥', 'Historique'],
-  ['alerts', '!', 'Alertes'],
-  ['assistant', '✦', 'Assistant'],
-  ['settings', '⚙', 'Paramètres'],
 ]
 
 // Anciennes clés localStorage des tarifs -> champs de /api/settings.
@@ -62,6 +59,11 @@ async function migrateLegacyRates(serverSettings) {
   }
 }
 
+const tabFromHash = () => {
+  const key = window.location.hash.slice(1)
+  return NAV_ITEMS.some((item) => item.key === key) ? key : 'dashboard'
+}
+
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
 
@@ -78,8 +80,17 @@ function Tile({ title, className = '', action, children }) {
 }
 
 function App() {
-  const [tab, setTab] = useState('dashboard')
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  // Page courante reflétée dans l'URL (#devices…) : lien direct et bouton Retour.
+  const [tab, setTabState] = useState(() => tabFromHash())
+  const setTab = (key) => {
+    setTabState(key)
+    if (window.location.hash !== `#${key}`) window.location.hash = key
+  }
+  useEffect(() => {
+    const onHash = () => setTabState(tabFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [live, setLive] = useState(null)
   const [unavailable, setUnavailable] = useState(false)
   const [history, setHistory] = useState([])
@@ -331,99 +342,41 @@ function App() {
     }
   }
 
+  const current = NAV_ITEMS.find((item) => item.key === tab) || NAV_ITEMS[0]
+  const retryConnection = () => {
+    refreshLive()
+    refreshDevices()
+    refreshAlerts()
+  }
+
   return (
-    <div className="min-h-screen xl:pl-72">
-      <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col border-r border-blue-100 bg-white px-5 py-6 shadow-[8px_0_30px_rgba(37,125,224,0.06)] xl:flex">
-        <div className="flex items-center gap-3 px-2">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 text-xl text-white shadow-lg shadow-blue-200" aria-hidden="true">
-            ⚡
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-500">Jumeau numérique</p>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">SmartWatt</h1>
-          </div>
-        </div>
-        <p className="mb-3 mt-10 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Menu principal</p>
-        <nav className="flex flex-col gap-1.5" aria-label="Navigation principale">
-          {NAV_ITEMS.map(([key, icon, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              aria-current={tab === key ? 'page' : undefined}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-                tab === key
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-200'
-                  : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'
-              }`}
-            >
-              <span className={`grid h-6 w-6 place-items-center text-base ${tab === key ? 'text-white' : 'text-blue-500'}`} aria-hidden="true">{icon}</span>
-              <span className="flex-1">{label}</span>
-              {key === 'alerts' && activeAlerts.length > 0 && (
-                <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1 text-[10px] ${tab === key ? 'bg-white text-blue-700' : 'bg-red-500 text-white'}`}>
-                  {activeAlerts.length}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-      </aside>
+    <div className="min-h-screen md:pl-[4.5rem] lg:pl-64">
+      <Sidebar tab={tab} onSelect={setTab} alertsCount={activeAlerts.length} />
 
-      <main className="flex min-h-screen min-w-0 flex-col p-3 sm:p-4">
-        <header className="sticky top-2 z-50 mb-4 rounded-lg border border-blue-200/80 bg-white/95 p-2.5 shadow-sm backdrop-blur-xl xl:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 text-lg text-white" aria-hidden="true">⚡</div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-500">Jumeau numérique</p>
-                <h1 className="font-bold tracking-tight text-slate-900">SmartWatt</h1>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((open) => !open)}
-              aria-expanded={mobileNavOpen}
-              aria-controls="mobile-navigation"
-              aria-label={mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-blue-200 bg-blue-50 text-xl text-blue-700 hover:bg-blue-100"
-            >
-              {mobileNavOpen ? '×' : '☰'}
-            </button>
-          </div>
-          {mobileNavOpen && (
-            <nav id="mobile-navigation" className="absolute left-2 right-2 top-full z-50 mt-2 flex flex-col gap-1 rounded-xl border border-blue-100 bg-white p-2 shadow-lg shadow-blue-900/10" aria-label="Navigation principale">
-              {NAV_ITEMS.map(([key, icon, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setTab(key)
-                    setMobileNavOpen(false)
-                  }}
-                  aria-current={tab === key ? 'page' : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm font-medium ${
-                    tab === key ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-blue-50'
-                  }`}
-                >
-                  <span className={`grid h-6 w-6 place-items-center ${tab === key ? 'text-white' : 'text-blue-600'}`} aria-hidden="true">{icon}</span>
-                  <span className="flex-1">{label}</span>
-                  {key === 'alerts' && activeAlerts.length > 0 && (
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] text-white">
-                      {activeAlerts.length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </nav>
-          )}
-        </header>
+      <main className="mx-auto flex min-h-screen w-full max-w-[100rem] min-w-0 flex-col gap-5 px-4 pb-6 pt-5 sm:px-6 lg:px-8 lg:pt-7">
+        <PageHeader title={current.label} subtitle={current.subtitle}>
+          <LiveStatus live={live} unavailable={unavailable} />
+        </PageHeader>
 
-      {error && (
-        <div className="mb-5 flex items-center justify-between rounded-xl border border-critical/50 bg-critical/10 px-4 py-3">
-          <span>{error}</span>
-          <button type="button" onClick={() => setError('')} className="font-bold" aria-label="Fermer">×</button>
-        </div>
-      )}
+        {unavailable && (
+          <div role="alert" className="flex flex-col gap-3 rounded-card border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger-strong sm:flex-row sm:items-center sm:justify-between">
+            <span className="flex items-center gap-2 font-medium">
+              <WifiOff className="size-4 shrink-0" aria-hidden="true" />
+              Connexion à l’API impossible : les valeurs affichées peuvent être anciennes.
+            </span>
+            <Button size="sm" variant="secondary" icon={RefreshCw} onClick={retryConnection}>Réessayer</Button>
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-card border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-strong">
+            <span className="flex items-center gap-2 font-medium">
+              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+              {error}
+            </span>
+            <Button size="sm" variant="ghost" iconOnly icon={X} aria-label="Fermer le message" onClick={() => setError('')} />
+          </div>
+        )}
 
       {tab === 'dashboard' && (
         <section aria-label="Données énergétiques en direct" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
@@ -704,9 +657,9 @@ function App() {
         </div>
       )}
 
-      <footer className="mt-auto flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
-        <span>SmartWatt · Gestion énergétique</span>
-        <span>{live ? `Mis à jour à ${hhmm(live.ts)}` : '--:--'}</span>
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-ink-3">
+        <span>SmartWatt · jumeau numérique de gestion énergétique</span>
+        <span className="num">Heure simulée : {formatSimTime(live?.ts)}</span>
       </footer>
       </main>
     </div>

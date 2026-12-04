@@ -23,6 +23,8 @@ DEFAULT_HOUSE_MAX_POWER_W = int(os.getenv("DEFAULT_HOUSE_MAX_POWER_W", "6000"))
 DEFAULT_TARIFF_EUR_KWH = float(os.getenv("DEFAULT_TARIFF_EUR_KWH", "0.25"))
 DEFAULT_EXPORT_CREDIT_EUR_KWH = float(os.getenv("DEFAULT_EXPORT_CREDIT_EUR_KWH", "0"))
 DEFAULT_GRID_CO2_KG_KWH = float(os.getenv("DEFAULT_GRID_CO2_KG_KWH", "0.4"))
+# Couche LLM optionnelle du chatbot (désactivée : moteur d'intentions pur Python).
+CHAT_LLM_ENABLED = os.getenv("CHAT_LLM_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
 
 
 def _cors_origins() -> list[str]:

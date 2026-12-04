@@ -6,12 +6,9 @@ import ChatWindow from '../chat/ChatWindow'
 import SuggestionChips from '../chat/SuggestionChips'
 import { Button } from '../ui'
 import { PANEL_ID } from './AssistantLauncher'
+import { suggestionsFor } from './pageSuggestions'
 
-const DEFAULT_SUGGESTIONS = [
-  'Qu’est-ce qui se passe maintenant ?',
-  'Quel appareil consomme le plus aujourd’hui ?',
-  'Comment réduire ma facture ?',
-]
+const DEFAULT_SUGGESTIONS = suggestionsFor('dashboard')
 
 function Welcome({ suggestions, onPick }) {
   return (
@@ -35,6 +32,7 @@ function Welcome({ suggestions, onPick }) {
  * le défilement et le brouillon en cours sont conservés entre deux ouvertures.
  * Mobile (< 640 px) : plein écran ; sinon 380 × 560 px au-dessus du bouton.
  */
+/** `suggestions` : questions d'accueil propres à la page affichée (voir pageSuggestions.js). */
 export function AssistantPanel({ suggestions = DEFAULT_SUGGESTIONS }) {
   const { messages, isOpen, isLoading, error, sendMessage, retry, reset, close, launcherRef } = useChat()
   const titleId = useId()

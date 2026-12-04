@@ -2,6 +2,7 @@ import { RefreshCw, TriangleAlert, WifiOff, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AssistantLauncher } from './components/assistant/AssistantLauncher'
 import { AssistantPanel } from './components/assistant/AssistantPanel'
+import { suggestionsFor } from './components/assistant/pageSuggestions'
 import { LiveStatus } from './components/layout/LiveStatus'
 import { NAV_ITEMS } from './components/layout/navigation'
 import { Sidebar } from './components/layout/Sidebar'
@@ -202,7 +203,7 @@ function App() {
       </main>
 
       {/* Assistant : monté une seule fois, disponible sur toutes les pages. */}
-      <AssistantPanel />
+      <AssistantPanel suggestions={suggestionsFor(tab)} />
       <AssistantLauncher />
     </div>
   )

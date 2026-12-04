@@ -1,5 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { sendChatMessage } from '../services/api'
+import { useToast } from '../components/ui'
+import { fetchVoiceStatus, sendChatMessage } from '../services/api'
+import { useSpeechPlayer } from './useSpeechPlayer'
 
 // sessionStorage : survit au rafraîchissement, oublié à la fermeture de l'onglet.
 const STORAGE_KEY = 'smartwatt.assistant.v1'
@@ -58,7 +60,18 @@ export function ChatProvider({ children }) {
 
   useEffect(() => { writeStorage({ messages, isOpen, unread }) }, [messages, isOpen, unread])
 
-  const sendMessage = useCallback(async (text, { retry = false } = {}) => {
+  // Voix (ElevenLabs) : activée seulement si le backend a une clé configurée.
+  const notify = useToast()
+  const [voiceEnabled, setVoiceEnabled] = useState(false)
+  useEffect(() => {
+    fetchVoiceStatus().then((data) => setVoiceEnabled(Boolean(data.enabled))).catch(() => setVoiceEnabled(false))
+  }, [])
+  const speechError = useCallback((text) => notify(text, 'error'), [notify])
+  const player = useSpeechPlayer({ onError: speechError })
+  const { speak, stop: stopSpeaking, clearCache } = player
+
+  // `spoken` : question posée au micro -> la réponse est lue automatiquement.
+  const sendMessage = useCallback(async (text, { retry = false, spoken = false } = {}) => {
     // Nouvel essai : la bulle utilisateur existe déjà, on ne la duplique pas.
     const current = messagesRef.current
     const previous = retry ? current.slice(0, -1) : current
@@ -70,32 +83,37 @@ export function ChatProvider({ children }) {
     try {
       const response = await sendChatMessage(text, previous) // envoie les 6 derniers messages
       failedText.current = null
-      setMessages((list) => [...list, { id: nextId.current++, role: 'assistant', content: response.answer, response }])
+      const reply = { id: nextId.current++, role: 'assistant', content: response.answer, response }
+      setMessages((list) => [...list, reply])
       if (!isOpenRef.current) setUnread(true)
+      else if (spoken) speak(reply)
     } catch (requestError) {
       failedText.current = text
       setError(errorMessage(requestError))
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [speak])
 
   const retry = useCallback(() => {
     if (failedText.current) sendMessage(failedText.current, { retry: true })
   }, [sendMessage])
 
   const reset = useCallback(() => {
+    clearCache()
     setMessages([])
     setError('')
     failedText.current = null
-  }, [])
+  }, [clearCache])
 
   const open = useCallback(() => { setIsOpen(true); setUnread(false) }, [])
-  const close = useCallback(() => setIsOpen(false), [])
+  // Fermer le panneau coupe aussi la voix.
+  const close = useCallback(() => { setIsOpen(false); stopSpeaking() }, [stopSpeaking])
   const toggle = useCallback(() => {
+    if (isOpenRef.current) stopSpeaking()
     setIsOpen((value) => !value)
     setUnread(false)
-  }, [])
+  }, [stopSpeaking])
 
   // Ancien lien vers la page Assistant (#assistant) : on redirige vers le
   // tableau de bord et on ouvre le widget, pour ne pas casser les favoris.
@@ -112,7 +130,9 @@ export function ChatProvider({ children }) {
 
   const value = useMemo(() => ({
     messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle, launcherRef,
-  }), [messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle])
+    voiceEnabled, speak, stopSpeaking, speakingId: player.speakingId, speechLoadingId: player.loadingId,
+  }), [messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle,
+    voiceEnabled, speak, stopSpeaking, player.speakingId, player.loadingId])
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>
 }

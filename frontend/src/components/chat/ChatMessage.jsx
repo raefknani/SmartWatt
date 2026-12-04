@@ -1,4 +1,5 @@
 import { dateTime, kwh, pct } from '../../utils/format'
+import { SpeakButton } from '../assistant/VoiceButtons'
 
 // La ligne « (Données simulées au …) » est retirée de la bulle : la même
 // information est affichée plus discrètement sous la bulle, depuis sources.sim_time.
@@ -47,10 +48,13 @@ export default function ChatMessage({ message }) {
           {text}
           {ranking?.length > 0 && <RankingTable ranking={ranking} />}
         </div>
-        {hasSource && (
-          <span className="mt-1 px-1 text-[11px] text-ink-3">
-            Données simulées · {dateTime(response.sources.sim_time)}
-          </span>
+        {!isUser && (
+          <div className="mt-1 flex items-center gap-2 px-1">
+            {hasSource && (
+              <span className="text-[11px] text-ink-3">Données simulées · {dateTime(response.sources.sim_time)}</span>
+            )}
+            <SpeakButton message={message} />
+          </div>
         )}
       </div>
     </div>

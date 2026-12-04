@@ -33,6 +33,27 @@ export async function fetchChatSuggestions() {
   return response.data
 }
 
+/* ---- Voix (ElevenLabs via le backend : la clé ne vient jamais dans le navigateur) ---- */
+export async function fetchVoiceStatus() {
+  const response = await client.get('/voice/status')
+  return response.data
+}
+
+/** Texte -> MP3 (Blob). */
+export async function synthesizeSpeech(text) {
+  const response = await client.post('/voice/tts', { text }, { responseType: 'blob' })
+  return response.data
+}
+
+/** Enregistrement micro (Blob) -> { text }. */
+export async function transcribeSpeech(blob) {
+  const extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'
+  const form = new FormData()
+  form.append('audio', blob, `question.${extension}`)
+  const response = await client.post('/voice/stt', form)
+  return response.data
+}
+
 export const api = {
   async live() {
     const response = await client.get('/energy/live')

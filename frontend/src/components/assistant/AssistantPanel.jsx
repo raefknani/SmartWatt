@@ -92,7 +92,13 @@ export function AssistantPanel({ suggestions = DEFAULT_SUGGESTIONS }) {
       {messages.length > 0 && !isLoading && !error && (
         <SuggestionChips suggestions={followUps} onPick={(text) => sendMessage(text)} />
       )}
-      <ChatInput inputRef={inputRef} onSend={(text) => sendMessage(text)} disabled={isLoading} />
+      {/* Question au micro : envoyée telle quelle, et la réponse est lue à voix haute. */}
+      <ChatInput
+        inputRef={inputRef}
+        onSend={(text) => sendMessage(text)}
+        onVoice={(text) => sendMessage(text, { spoken: true })}
+        disabled={isLoading}
+      />
     </section>
   )
 }

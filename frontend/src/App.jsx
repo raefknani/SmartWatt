@@ -322,13 +322,6 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="mt-auto rounded-lg border border-blue-100 bg-blue-50/70 p-3">
-          <div className="flex items-center gap-2">
-            <span className={`h-2.5 w-2.5 rounded-full ${unavailable ? 'bg-red-500' : 'bg-emerald-500'}`} />
-            <span className="text-sm font-semibold text-slate-800">{unavailable ? 'Backend hors ligne' : 'Backend connecté'}</span>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">SmartWatt · Gestion énergétique</p>
-        </div>
       </aside>
 
       <main className="flex min-h-screen min-w-0 flex-col p-3 sm:p-4">

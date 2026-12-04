@@ -34,10 +34,32 @@ const NAV_ITEMS = [
   ['settings', '⚙', 'Paramètres'],
 ]
 
-const getStoredRate = (key, fallback) => {
-  const stored = window.localStorage.getItem(key)
-  const value = Number(stored)
-  return stored !== null && Number.isFinite(value) && value >= 0 ? stored : fallback
+// Anciennes clés localStorage des tarifs -> champs de /api/settings.
+const LEGACY_RATE_KEYS = {
+  'smartwatt.importRate': 'tariff_eur_kwh',
+  'smartwatt.exportRate': 'export_credit_eur_kwh',
+  'smartwatt.carbonFactor': 'grid_co2_kg_kwh',
+}
+
+// Migration unique : si des tarifs existent encore dans ce navigateur, on les
+// envoie au backend puis on les supprime. En cas d'échec, on les restaure.
+async function migrateLegacyRates(serverSettings) {
+  const legacy = {}
+  for (const [key, field] of Object.entries(LEGACY_RATE_KEYS)) {
+    const stored = window.localStorage.getItem(key)
+    const value = Number(stored)
+    if (stored !== null && Number.isFinite(value) && value >= 0) legacy[key] = { field, value, stored }
+  }
+  if (Object.keys(legacy).length === 0) return serverSettings
+  Object.keys(legacy).forEach((key) => window.localStorage.removeItem(key))
+  const merged = { ...serverSettings }
+  Object.values(legacy).forEach(({ field, value }) => { merged[field] = value })
+  try {
+    return await api.updateSettings(merged)
+  } catch (error) {
+    Object.entries(legacy).forEach(([key, { stored }]) => window.localStorage.setItem(key, stored))
+    throw error
+  }
 }
 
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -68,9 +90,9 @@ function App() {
   const [historyPeriod, setHistoryPeriod] = useState('day')
   const [summary, setSummary] = useState(null)
   const [summaryPeriod, setSummaryPeriod] = useState('today')
-  const [importRate, setImportRate] = useState(() => getStoredRate('smartwatt.importRate', '0.25'))
-  const [exportRate, setExportRate] = useState(() => getStoredRate('smartwatt.exportRate', '0'))
-  const [carbonFactor, setCarbonFactor] = useState(() => getStoredRate('smartwatt.carbonFactor', '0.4'))
+  const [importRate, setImportRate] = useState('0.25')
+  const [exportRate, setExportRate] = useState('0')
+  const [carbonFactor, setCarbonFactor] = useState('0.4')
   const [ratesSaved, setRatesSaved] = useState(false)
   const [threshold, setThreshold] = useState(5000)
   const [simulation, setSimulation] = useState(null)
@@ -139,11 +161,26 @@ function App() {
     }
   }
 
+  const applyRates = (rates) => {
+    setImportRate(String(rates.tariff_eur_kwh))
+    setExportRate(String(rates.export_credit_eur_kwh))
+    setCarbonFactor(String(rates.grid_co2_kg_kwh))
+  }
+
+  const refreshRates = async () => {
+    try {
+      applyRates(await migrateLegacyRates(await api.settings()))
+    } catch {
+      setError('Impossible de charger les tarifs.')
+    }
+  }
+
   useEffect(() => {
     refreshLive()
     refreshDevices()
     refreshAlerts()
     refreshSettings()
+    refreshRates()
     const intervalId = setInterval(refreshLive, 2000)
     const alertIntervalId = setInterval(refreshAlerts, 5000)
     return () => {
@@ -244,21 +281,27 @@ function App() {
     }
   }
 
-  const saveRates = (event) => {
+  const saveRates = async (event) => {
     event.preventDefault()
     const values = [importRate, exportRate, carbonFactor].map(Number)
     if (values.some((value) => !Number.isFinite(value) || value < 0)) {
       setError('Les tarifs et le facteur carbone doivent être des nombres positifs ou nuls.')
       return
     }
-    window.localStorage.setItem('smartwatt.importRate', String(values[0]))
-    window.localStorage.setItem('smartwatt.exportRate', String(values[1]))
-    window.localStorage.setItem('smartwatt.carbonFactor', String(values[2]))
-    setImportRate(String(values[0]))
-    setExportRate(String(values[1]))
-    setCarbonFactor(String(values[2]))
-    setRatesSaved(true)
-    setError('')
+    setBusy(true)
+    try {
+      applyRates(await api.updateSettings({
+        tariff_eur_kwh: values[0],
+        export_credit_eur_kwh: values[1],
+        grid_co2_kg_kwh: values[2],
+      }))
+      setRatesSaved(true)
+      setError('')
+    } catch (requestError) {
+      setError(requestError.response?.status === 422 ? 'Valeurs refusées par le serveur.' : 'Enregistrement des tarifs impossible.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const chooseScenario = async (scenario) => {
@@ -580,7 +623,7 @@ function App() {
           </Tile>
           <Tile title="Tarifs et facteur carbone">
             <p className="mt-2 text-sm text-slate-500">
-              Ces valeurs servent à estimer le coût et l'impact dans l'historique. Elles sont enregistrées dans ce navigateur.
+              Ces valeurs servent à estimer le coût et l'impact dans l'historique et dans les réponses de l'assistant. Elles sont enregistrées sur le serveur.
             </p>
             <form onSubmit={saveRates} className="mt-5 space-y-4">
               <label className="block text-sm text-slate-600" htmlFor="import-rate">
@@ -596,7 +639,7 @@ function App() {
                 <input id="carbon-factor" type="number" min="0" step="0.001" required value={carbonFactor} onChange={(event) => { setCarbonFactor(event.target.value); setRatesSaved(false) }} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900" />
               </label>
               <div className="flex items-center gap-3">
-                <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">Enregistrer</button>
+                <button type="submit" disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">Enregistrer</button>
                 {ratesSaved && <span role="status" className="text-sm text-good">Valeurs enregistrées</span>}
               </div>
             </form>

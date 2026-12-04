@@ -9,11 +9,14 @@ import { Button } from './Button'
 export function Modal({ open, title, description, onClose, children, footer, size = 'md' }) {
   const titleId = useId()
   const panel = useRef(null)
+  // Ref : l'effet ne dépend que de `open`, sinon le focus sauterait à chaque rendu.
+  const closeRef = useRef(onClose)
+  useEffect(() => { closeRef.current = onClose }, [onClose])
 
   useEffect(() => {
     if (!open) return undefined
     const previous = document.activeElement
-    const onKey = (event) => { if (event.key === 'Escape') onClose() }
+    const onKey = (event) => { if (event.key === 'Escape') closeRef.current() }
     document.addEventListener('keydown', onKey)
     const first = panel.current?.querySelector('input, select, textarea, button:not([data-close])')
     ;(first || panel.current)?.focus()
@@ -21,7 +24,7 @@ export function Modal({ open, title, description, onClose, children, footer, siz
       document.removeEventListener('keydown', onKey)
       previous?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   return (

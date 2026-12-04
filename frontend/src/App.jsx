@@ -19,6 +19,7 @@ import { Sidebar } from './components/layout/Sidebar'
 import { Button, PageHeader } from './components/ui'
 import ChatbotPage from './pages/ChatbotPage'
 import DashboardPage from './pages/DashboardPage'
+import DevicesPage from './pages/DevicesPage'
 import { api } from './services/api'
 import { COLORS, dateTime, formatSimTime, hhmm, kwh, pct, watts } from './utils/format'
 
@@ -26,10 +27,6 @@ const MAX_POINTS = 60
 const SCENARIOS = [
   'normal', 'sunny', 'cloudy', 'night', 'battery_low',
   'battery_full', 'surplus', 'high_load',
-]
-const PROFILES = [
-  'fridge', 'oven', 'dishwasher', 'washing_machine', 'water_heater', 'tv',
-  'lighting', 'air_conditioner', 'computer', 'router', 'ev_charger',
 ]
 
 // Anciennes clés localStorage des tarifs -> champs de /api/settings.
@@ -110,11 +107,7 @@ function App() {
   const [simulation, setSimulation] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [deviceEditor, setDeviceEditor] = useState(null)
-  const [deviceForm, setDeviceForm] = useState({
-    name: '', category: '', room_id: '', plug_id: '', nominal_power_w: 100,
-    profile: 'router', is_on: true, shiftable: false, max_power_w: '',
-  })
+  const [devicesLoaded, setDevicesLoaded] = useState(false)
 
   const refreshLive = async () => {
     try {
@@ -136,6 +129,8 @@ function App() {
       setRooms(roomData)
     } catch {
       setError('Impossible de charger les appareils.')
+    } finally {
+      setDevicesLoaded(true)
     }
   }
 
@@ -213,66 +208,6 @@ function App() {
   const avoidedEmissions = summary
     ? Math.max(summary.production_kwh - summary.export_kwh, 0) * Number(carbonFactor)
     : null
-
-  const openDeviceEditor = (device = null) => {
-    setDeviceEditor(device?.id || 'new')
-    setDeviceForm(device ? {
-      name: device.name,
-      category: device.category,
-      room_id: device.room_id ?? '',
-      plug_id: device.plug_id,
-      nominal_power_w: device.nominal_power_w,
-      profile: device.profile,
-      is_on: device.is_on,
-      shiftable: device.shiftable,
-      max_power_w: device.max_power_w ?? '',
-    } : {
-      name: '', category: '', room_id: '', plug_id: '', nominal_power_w: 100,
-      profile: 'router', is_on: true, shiftable: false, max_power_w: '',
-    })
-  }
-
-  const saveDevice = async (event) => {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    const payload = {
-      ...deviceForm,
-      room_id: deviceForm.room_id === '' ? null : Number(deviceForm.room_id),
-      plug_id: deviceForm.plug_id || null,
-      nominal_power_w: Number(deviceForm.nominal_power_w),
-      max_power_w: deviceForm.max_power_w === '' ? null : Number(deviceForm.max_power_w),
-    }
-    try {
-      if (deviceEditor === 'new') await api.createDevice(payload)
-      else await api.updateDevice(deviceEditor, payload)
-      setDeviceEditor(null)
-      await refreshDevices()
-    } catch (requestError) {
-      setError(requestError.response?.data?.detail || 'Enregistrement impossible.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const removeDevice = async (device) => {
-    if (!window.confirm(`Supprimer ${device.name} ?`)) return
-    try {
-      await api.deleteDevice(device.id)
-      await refreshDevices()
-    } catch {
-      setError('Suppression impossible.')
-    }
-  }
-
-  const toggleDevice = async (device) => {
-    try {
-      await api.toggleDevice(device.id)
-      await refreshDevices()
-    } catch {
-      setError('Action impossible.')
-    }
-  }
 
   const saveThreshold = async (event) => {
     event.preventDefault()
@@ -377,34 +312,7 @@ function App() {
       {tab === 'dashboard' && <DashboardPage live={live} liveHistory={history} onNavigate={setTab} />}
 
       {tab === 'devices' && (
-        <section>
-          <Tile title="Gestion des appareils" action={
-            <button type="button" onClick={() => openDeviceEditor()} className="rounded-lg bg-good px-3 py-2 text-sm">+ Ajouter</button>
-          }>
-            <div className="mt-4 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-              {devices.map((device) => (
-                <article key={device.id} className="rounded-lg border border-blue-100 bg-blue-50/40 p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">{device.name}</h3>
-                      <p className="text-sm text-slate-500">{device.room_name || 'Sans pièce'} · {device.category}</p>
-                    </div>
-                    <button type="button" onClick={() => toggleDevice(device)} className={`rounded-full px-3 py-1 text-xs ${device.is_on ? 'bg-good' : 'bg-slate-600'}`}>
-                      {device.is_on ? 'Allumé' : 'Éteint'}
-                    </button>
-                  </div>
-                  <div className="mt-4 flex items-end justify-between">
-                    <div><p className="text-xl font-bold">{watts(device.power_w)}</p><p className="text-xs text-slate-500">{kwh(device.energy_today_kwh)} aujourd'hui</p></div>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => openDeviceEditor(device)} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-blue-700">Modifier</button>
-                      <button type="button" onClick={() => removeDevice(device)} className="rounded-lg bg-critical/20 px-3 py-2 text-sm text-critical">Supprimer</button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </Tile>
-        </section>
+        <DevicesPage devices={devices} rooms={rooms} live={live} loaded={devicesLoaded} onRefresh={refreshDevices} />
       )}
 
       {tab === 'history' && (
@@ -563,48 +471,6 @@ function App() {
       <div hidden={tab !== 'assistant'}>
         <ChatbotPage />
       </div>
-
-      {deviceEditor !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Éditeur d'appareil">
-          <form onSubmit={saveDevice} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-blue-300 bg-tile p-4 text-slate-900 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold">{deviceEditor === 'new' ? 'Ajouter un appareil' : 'Modifier l’appareil'}</h2>
-              <button type="button" onClick={() => setDeviceEditor(null)} aria-label="Fermer">×</button>
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {[
-                ['name', 'Nom', 'text'],
-                ['category', 'Catégorie', 'text'],
-                ['plug_id', 'Identifiant prise', 'text'],
-                ['nominal_power_w', 'Puissance nominale (W)', 'number'],
-                ['max_power_w', 'Puissance maximale (W)', 'number'],
-              ].map(([field, label, type]) => (
-                <label key={field} className="text-sm text-slate-500">
-                  {label}
-                  <input type={type} required={field === 'name' || field === 'category' || field === 'nominal_power_w'} value={deviceForm[field]} onChange={(event) => setDeviceForm({ ...deviceForm, [field]: event.target.value })} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900" />
-                </label>
-              ))}
-              <label className="text-sm text-slate-500">Pièce
-                <select value={deviceForm.room_id} onChange={(event) => setDeviceForm({ ...deviceForm, room_id: event.target.value })} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900">
-                  <option value="">Sans pièce</option>
-                  {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
-                </select>
-              </label>
-              <label className="text-sm text-slate-500">Profil
-                <select value={deviceForm.profile} onChange={(event) => setDeviceForm({ ...deviceForm, profile: event.target.value })} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900">
-                  {PROFILES.map((profile) => <option key={profile} value={profile}>{profile}</option>)}
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deviceForm.is_on} onChange={(event) => setDeviceForm({ ...deviceForm, is_on: event.target.checked })} /> Allumé</label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deviceForm.shiftable} onChange={(event) => setDeviceForm({ ...deviceForm, shiftable: event.target.checked })} /> Déplaçable</label>
-            </div>
-            <div className="mt-6 flex justify-end gap-2">
-              <button type="button" onClick={() => setDeviceEditor(null)} className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-blue-700">Annuler</button>
-              <button type="submit" disabled={busy} className="rounded-lg bg-good px-4 py-2">Enregistrer</button>
-            </div>
-          </form>
-        </div>
-      )}
 
       <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-ink-3">
         <span>SmartWatt · jumeau numérique de gestion énergétique</span>

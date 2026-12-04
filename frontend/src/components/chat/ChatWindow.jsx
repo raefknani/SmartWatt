@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import ChatMessage from './ChatMessage'
 
-export default function ChatWindow({ messages, loading, error, onRetry }) {
+export default function ChatWindow({ messages, loading, error, onRetry, emptyState }) {
   const bottomRef = useRef(null)
 
   // Défilement automatique vers le dernier message.
@@ -11,7 +11,8 @@ export default function ChatWindow({ messages, loading, error, onRetry }) {
 
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-3" role="log" aria-live="polite">
-      {messages.length === 0 && (
+      {messages.length === 0 && emptyState}
+      {messages.length === 0 && !emptyState && (
         <p className="py-8 text-center text-sm text-ink-3">
           Posez une question sur votre consommation, votre production solaire, votre batterie ou votre facture.
           <br />

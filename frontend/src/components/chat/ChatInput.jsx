@@ -2,7 +2,11 @@ import { useState } from 'react'
 
 const MAX_LENGTH = 500 // même limite que le backend (sinon 422)
 
-export default function ChatInput({ onSend, disabled }) {
+/**
+ * `disabled` bloque l'envoi mais pas la saisie : le champ garde le focus
+ * pendant que l'assistant répond. `inputRef` permet au panneau d'y placer le focus.
+ */
+export default function ChatInput({ onSend, disabled, inputRef }) {
   const [value, setValue] = useState('')
 
   const submit = (event) => {
@@ -18,17 +22,17 @@ export default function ChatInput({ onSend, disabled }) {
       <label htmlFor="chat-input" className="sr-only">Votre question</label>
       <textarea
         id="chat-input"
+        ref={inputRef}
         rows={1}
         maxLength={MAX_LENGTH}
         value={value}
-        disabled={disabled}
         placeholder="Posez une question sur votre énergie…"
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
           // Entrée envoie, Maj+Entrée ajoute une ligne.
           if (event.key === 'Enter' && !event.shiftKey) submit(event)
         }}
-        className="max-h-32 min-h-10 flex-1 resize-none rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3 disabled:bg-subtle"
+        className="max-h-32 min-h-10 flex-1 resize-none rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3 "
       />
       <button
         type="submit"

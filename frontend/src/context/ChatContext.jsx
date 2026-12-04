@@ -46,6 +46,8 @@ export function ChatProvider({ children }) {
   const [error, setError] = useState('')
 
   const failedText = useRef(null)
+  // Bouton flottant : le panneau lui rend le focus à la fermeture.
+  const launcherRef = useRef(null)
   // Identifiants uniques, y compris après restauration depuis sessionStorage.
   const nextId = useRef(Math.max(0, ...(saved?.messages ?? []).map((message) => message.id)) + 1)
   // Lu au retour de la requête : une réponse arrivée panneau fermé = « non lu ».
@@ -96,7 +98,7 @@ export function ChatProvider({ children }) {
   }, [])
 
   const value = useMemo(() => ({
-    messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle,
+    messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle, launcherRef,
   }), [messages, isOpen, isLoading, error, unread, sendMessage, retry, reset, open, close, toggle])
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>

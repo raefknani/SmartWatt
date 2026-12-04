@@ -63,9 +63,15 @@
 
   --animate-flow: flow-dash 1.1s linear infinite;
   --animate-live: live-pulse 2s ease-in-out infinite;
+  --animate-assistant-in: assistant-in 180ms ease-out;
 
   @keyframes flow-dash {
     to { stroke-dashoffset: -24; }
+  }
+  /* Ouverture du panneau : fondu + léger glissement (coupé si mouvement réduit). */
+  @keyframes assistant-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes live-pulse {
     0%, 100% { opacity: 1; }

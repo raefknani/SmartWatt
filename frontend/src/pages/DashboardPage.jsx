@@ -103,7 +103,10 @@ export default function DashboardPage({ live, liveHistory, onNavigate }) {
         <div role="alert" className="col-span-12 flex flex-col gap-3 rounded-card bg-danger px-4 py-3 text-white shadow-card sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-center gap-2.5 text-sm font-semibold">
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-            Surcharge en cours : <span className="num">{formatPower(live.load_w)}</span> pour un seuil de <span className="num">{formatPower(live.house_max_power_w)}</span>.
+            <span>
+              Surcharge en cours : <span className="num">{formatPower(live.load_w)}</span> pour un seuil de{' '}
+              <span className="num">{formatPower(live.house_max_power_w)}</span>.
+            </span>
           </p>
           <Button size="sm" variant="secondary" onClick={() => onNavigate('alerts')}>Voir les alertes</Button>
         </div>

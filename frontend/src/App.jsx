@@ -21,6 +21,7 @@ import ChatbotPage from './pages/ChatbotPage'
 import DashboardPage from './pages/DashboardPage'
 import DevicesPage from './pages/DevicesPage'
 import HistoryPage from './pages/HistoryPage'
+import AlertsPage from './pages/AlertsPage'
 import { api } from './services/api'
 import { COLORS, dateTime, formatSimTime, hhmm, kwh, pct, watts } from './utils/format'
 
@@ -105,6 +106,7 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const [alertsLoaded, setAlertsLoaded] = useState(false)
 
   const refreshLive = async () => {
     try {
@@ -136,6 +138,8 @@ function App() {
       setAlerts(await api.alerts(false, 50))
     } catch {
       setError('Impossible de charger les alertes.')
+    } finally {
+      setAlertsLoaded(true)
     }
   }
 
@@ -232,20 +236,6 @@ function App() {
     }
   }
 
-  const ackAll = async () => {
-    await api.acknowledgeAllAlerts()
-    await refreshAlerts()
-  }
-
-  const simulateOverload = async () => {
-    setBusy(true)
-    try {
-      await api.simulateOverload()
-      await Promise.all([refreshLive(), refreshAlerts()])
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const current = NAV_ITEMS.find((item) => item.key === tab) || NAV_ITEMS[0]
   const retryConnection = () => {
@@ -292,33 +282,7 @@ function App() {
       {tab === 'history' && <HistoryPage rates={{ importRate, exportRate, carbonFactor }} />}
 
       {tab === 'alerts' && (
-        <section>
-          <Tile title="Centre d'alertes" action={
-            <div className="flex gap-2">
-              <button type="button" onClick={simulateOverload} disabled={busy} className="rounded-lg bg-warning px-3 py-2 text-sm text-[#14123a]">Simuler surcharge</button>
-              <button type="button" onClick={ackAll} disabled={!activeAlerts.length} className="rounded-lg bg-good px-3 py-2 text-sm">Tout acquitter</button>
-            </div>
-          }>
-            <div className="mt-5 space-y-3">
-              {alerts.length === 0 && <p className="text-slate-500">Aucune alerte.</p>}
-              {alerts.map((alert) => (
-                <article key={alert.id} className={`flex items-center justify-between gap-4 rounded-xl border p-4 ${alert.acknowledged ? 'border-slate-200 bg-slate-50 opacity-70' : alert.severity === 'critical' ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50'}`}>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${alert.severity === 'critical' ? 'bg-critical' : 'bg-warning'}`} />
-                      <h3 className="font-semibold">{alert.message}</h3>
-                    </div>
-                    <p className="mt-1 text-sm text-slate-500">{dateTime(alert.ts)} · {watts(alert.value_w)} / seuil {watts(alert.threshold_w)}</p>
-                    {alert.culprits && <p className="mt-1 text-sm">{alert.culprits}</p>}
-                  </div>
-                  {!alert.acknowledged && (
-                    <button type="button" onClick={async () => { await api.acknowledgeAlert(alert.id); await refreshAlerts() }} className="shrink-0 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-blue-700">Acquitter</button>
-                  )}
-                </article>
-              ))}
-            </div>
-          </Tile>
-        </section>
+        <AlertsPage alerts={alerts} live={live} loaded={alertsLoaded} onRefresh={() => Promise.all([refreshLive(), refreshAlerts()])} />
       )}
 
       {tab === 'settings' && (

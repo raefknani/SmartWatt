@@ -1,35 +1,19 @@
-import { useEffect, useState } from 'react'
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { RefreshCw, TriangleAlert, WifiOff, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { LiveStatus } from './components/layout/LiveStatus'
 import { NAV_ITEMS } from './components/layout/navigation'
 import { Sidebar } from './components/layout/Sidebar'
 import { Button, PageHeader } from './components/ui'
+import AlertsPage from './pages/AlertsPage'
 import ChatbotPage from './pages/ChatbotPage'
 import DashboardPage from './pages/DashboardPage'
 import DevicesPage from './pages/DevicesPage'
 import HistoryPage from './pages/HistoryPage'
-import AlertsPage from './pages/AlertsPage'
+import SettingsPage from './pages/SettingsPage'
 import { api } from './services/api'
-import { COLORS, dateTime, formatSimTime, hhmm, kwh, pct, watts } from './utils/format'
+import { formatSimTime } from './utils/format'
 
 const MAX_POINTS = 60
-const SCENARIOS = [
-  'normal', 'sunny', 'cloudy', 'night', 'battery_low',
-  'battery_full', 'surplus', 'high_load',
-]
 
 // Anciennes clés localStorage des tarifs -> champs de /api/settings.
 const LEGACY_RATE_KEYS = {
@@ -64,21 +48,17 @@ const tabFromHash = () => {
   return NAV_ITEMS.some((item) => item.key === key) ? key : 'dashboard'
 }
 
-const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
-const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
+// Format interne des tarifs : chaînes, pour les champs de saisie.
+const toRates = (settings) => ({
+  importRate: String(settings.tariff_eur_kwh),
+  exportRate: String(settings.export_credit_eur_kwh),
+  carbonFactor: String(settings.grid_co2_kg_kwh),
+})
 
-function Tile({ title, className = '', action, children }) {
-  return (
-    <article className={`min-w-0 rounded-lg border border-blue-200 bg-tile p-3 shadow-sm ${className}`}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </article>
-  )
-}
-
+/**
+ * Conteneur des données partagées (live, appareils, alertes, tarifs) avec les
+ * mêmes appels et intervalles qu'avant. Chaque page reçoit ce dont elle a besoin.
+ */
 function App() {
   // Page courante reflétée dans l'URL (#devices…) : lien direct et bouton Retour.
   const [tab, setTabState] = useState(() => tabFromHash())
@@ -91,19 +71,14 @@ function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
   const [live, setLive] = useState(null)
   const [unavailable, setUnavailable] = useState(false)
   const [history, setHistory] = useState([])
   const [devices, setDevices] = useState([])
   const [rooms, setRooms] = useState([])
   const [alerts, setAlerts] = useState([])
-  const [importRate, setImportRate] = useState('0.25')
-  const [exportRate, setExportRate] = useState('0')
-  const [carbonFactor, setCarbonFactor] = useState('0.4')
-  const [ratesSaved, setRatesSaved] = useState(false)
-  const [threshold, setThreshold] = useState(5000)
-  const [simulation, setSimulation] = useState(null)
-  const [busy, setBusy] = useState(false)
+  const [rates, setRates] = useState({ importRate: '0.25', exportRate: '0', carbonFactor: '0.4' })
   const [error, setError] = useState('')
   const [devicesLoaded, setDevicesLoaded] = useState(false)
   const [alertsLoaded, setAlertsLoaded] = useState(false)
@@ -112,9 +87,7 @@ function App() {
     try {
       const data = await api.live()
       setLive(data)
-      setHistory((points) =>
-        [...points, { ts: data.ts, load_w: data.load_w, pv_w: data.pv_w }].slice(-MAX_POINTS),
-      )
+      setHistory((points) => [...points, { ts: data.ts, load_w: data.load_w, pv_w: data.pv_w }].slice(-MAX_POINTS))
       setUnavailable(false)
     } catch {
       setUnavailable(true)
@@ -143,38 +116,26 @@ function App() {
     }
   }
 
-  const refreshSettings = async () => {
-    try {
-      const [thresholdData, state] = await Promise.all([
-        api.thresholds(),
-        api.simulationState(),
-      ])
-      setThreshold(thresholdData.house_max_power_w)
-      setSimulation(state)
-    } catch {
-      setError('Impossible de charger les paramètres.')
-    }
-  }
-
-  const applyRates = (rates) => {
-    setImportRate(String(rates.tariff_eur_kwh))
-    setExportRate(String(rates.export_credit_eur_kwh))
-    setCarbonFactor(String(rates.grid_co2_kg_kwh))
-  }
-
   const refreshRates = async () => {
     try {
-      applyRates(await migrateLegacyRates(await api.settings()))
+      setRates(toRates(await migrateLegacyRates(await api.settings())))
     } catch {
       setError('Impossible de charger les tarifs.')
     }
+  }
+
+  const saveRates = async ([tariff, credit, carbon]) => {
+    setRates(toRates(await api.updateSettings({
+      tariff_eur_kwh: tariff,
+      export_credit_eur_kwh: credit,
+      grid_co2_kg_kwh: carbon,
+    })))
   }
 
   useEffect(() => {
     refreshLive()
     refreshDevices()
     refreshAlerts()
-    refreshSettings()
     refreshRates()
     const intervalId = setInterval(refreshLive, 2000)
     const alertIntervalId = setInterval(refreshAlerts, 5000)
@@ -184,59 +145,7 @@ function App() {
     }
   }, [])
 
-
   const activeAlerts = alerts.filter((alert) => !alert.acknowledged)
-
-  const saveThreshold = async (event) => {
-    event.preventDefault()
-    setBusy(true)
-    try {
-      await api.updateThresholds(Number(threshold))
-      await refreshSettings()
-      setError('')
-    } catch (requestError) {
-      setError(requestError.response?.data?.detail || 'Seuil invalide.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const saveRates = async (event) => {
-    event.preventDefault()
-    const values = [importRate, exportRate, carbonFactor].map(Number)
-    if (values.some((value) => !Number.isFinite(value) || value < 0)) {
-      setError('Les tarifs et le facteur carbone doivent être des nombres positifs ou nuls.')
-      return
-    }
-    setBusy(true)
-    try {
-      applyRates(await api.updateSettings({
-        tariff_eur_kwh: values[0],
-        export_credit_eur_kwh: values[1],
-        grid_co2_kg_kwh: values[2],
-      }))
-      setRatesSaved(true)
-      setError('')
-    } catch (requestError) {
-      setError(requestError.response?.status === 422 ? 'Valeurs refusées par le serveur.' : 'Enregistrement des tarifs impossible.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const chooseScenario = async (scenario) => {
-    setBusy(true)
-    try {
-      setSimulation(await api.setScenario(scenario))
-      await refreshLive()
-    } catch {
-      setError('Impossible de changer le scénario.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-
   const current = NAV_ITEMS.find((item) => item.key === tab) || NAV_ITEMS[0]
   const retryConnection = () => {
     refreshLive()
@@ -273,72 +182,25 @@ function App() {
           </div>
         )}
 
-      {tab === 'dashboard' && <DashboardPage live={live} liveHistory={history} onNavigate={setTab} />}
+        {tab === 'dashboard' && <DashboardPage live={live} liveHistory={history} onNavigate={setTab} />}
+        {tab === 'devices' && (
+          <DevicesPage devices={devices} rooms={rooms} live={live} loaded={devicesLoaded} onRefresh={refreshDevices} />
+        )}
+        {tab === 'history' && <HistoryPage rates={rates} />}
+        {tab === 'alerts' && (
+          <AlertsPage alerts={alerts} live={live} loaded={alertsLoaded} onRefresh={() => Promise.all([refreshLive(), refreshAlerts()])} />
+        )}
+        {tab === 'settings' && <SettingsPage live={live} rates={rates} onSaveRates={saveRates} onScenarioChanged={refreshLive} />}
 
-      {tab === 'devices' && (
-        <DevicesPage devices={devices} rooms={rooms} live={live} loaded={devicesLoaded} onRefresh={refreshDevices} />
-      )}
+        {/* Toujours monté (simplement masqué) pour conserver la conversation quand on change d'onglet. */}
+        <div hidden={tab !== 'assistant'}>
+          <ChatbotPage />
+        </div>
 
-      {tab === 'history' && <HistoryPage rates={{ importRate, exportRate, carbonFactor }} />}
-
-      {tab === 'alerts' && (
-        <AlertsPage alerts={alerts} live={live} loaded={alertsLoaded} onRefresh={() => Promise.all([refreshLive(), refreshAlerts()])} />
-      )}
-
-      {tab === 'settings' && (
-        <section className="grid gap-3 lg:grid-cols-2">
-          <Tile title="Seuil de puissance de la maison">
-            <form onSubmit={saveThreshold} className="mt-5">
-              <label className="block text-sm text-slate-500" htmlFor="threshold">Puissance maximale (W)</label>
-              <input id="threshold" type="number" min="1" value={threshold} onChange={(event) => setThreshold(event.target.value)} className="mt-2 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900" />
-              <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-good px-4 py-2">Enregistrer</button>
-            </form>
-          </Tile>
-          <Tile title="Tarifs et facteur carbone">
-            <p className="mt-2 text-sm text-slate-500">
-              Ces valeurs servent à estimer le coût et l'impact dans l'historique et dans les réponses de l'assistant. Elles sont enregistrées sur le serveur.
-            </p>
-            <form onSubmit={saveRates} className="mt-5 space-y-4">
-              <label className="block text-sm text-slate-600" htmlFor="import-rate">
-                Tarif d'achat (€/kWh)
-                <input id="import-rate" type="number" min="0" step="0.001" required value={importRate} onChange={(event) => { setImportRate(event.target.value); setRatesSaved(false) }} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900" />
-              </label>
-              <label className="block text-sm text-slate-600" htmlFor="export-rate">
-                Crédit d'export (€/kWh)
-                <input id="export-rate" type="number" min="0" step="0.001" required value={exportRate} onChange={(event) => { setExportRate(event.target.value); setRatesSaved(false) }} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900" />
-              </label>
-              <label className="block text-sm text-slate-600" htmlFor="carbon-factor">
-                Intensité carbone du réseau (kg CO₂/kWh)
-                <input id="carbon-factor" type="number" min="0" step="0.001" required value={carbonFactor} onChange={(event) => { setCarbonFactor(event.target.value); setRatesSaved(false) }} className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900" />
-              </label>
-              <div className="flex items-center gap-3">
-                <button type="submit" disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">Enregistrer</button>
-                {ratesSaved && <span role="status" className="text-sm text-good">Valeurs enregistrées</span>}
-              </div>
-            </form>
-          </Tile>
-          <Tile title="Scénario de simulation">
-            <p className="mt-2 text-sm text-slate-500">Scénario actif : {simulation?.scenario || '—'}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {SCENARIOS.map((scenario) => (
-                <button key={scenario} type="button" disabled={busy} onClick={() => chooseScenario(scenario)} className={`rounded-lg px-3 py-2 text-sm ${simulation?.scenario === scenario ? 'bg-blue-600 text-white' : 'border border-blue-200 bg-blue-50 text-blue-700'}`}>
-                  {scenario}
-                </button>
-              ))}
-            </div>
-          </Tile>
-        </section>
-      )}
-
-      {/* Toujours monté (simplement masqué) pour conserver la conversation quand on change d'onglet. */}
-      <div hidden={tab !== 'assistant'}>
-        <ChatbotPage />
-      </div>
-
-      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-ink-3">
-        <span>SmartWatt · jumeau numérique de gestion énergétique</span>
-        <span className="num">Heure simulée : {formatSimTime(live?.ts)}</span>
-      </footer>
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-ink-3">
+          <span>SmartWatt · jumeau numérique de gestion énergétique</span>
+          <span className="num">Heure simulée : {formatSimTime(live?.ts)}</span>
+        </footer>
       </main>
     </div>
   )

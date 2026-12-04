@@ -1,16 +1,41 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
+/* Anciennes couleurs encore utilisées par des écrans non migrés (supprimées à la fin). */
 @theme {
-  --color-load: #257de0;
-  --color-solar: #f47230;
-  --color-battery: #00b894;
-  --color-grid: #6a4ce2;
-  --color-critical: #dc3c3d;
-  --color-good: #0aac23;
-  --color-warning: #fbb315;
+  --color-good: #16a34a;
+  --color-critical: #dc2626;
   --color-tile: #ffffff;
 }
 
-body {
-  @apply bg-[#f4f8ff] text-slate-900 antialiased;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Focus visible et homogène pour tous les éléments interactifs (clavier). */
+  :focus-visible {
+    outline: 2px solid var(--color-load);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  /* Chiffres de même largeur : les valeurs live ne « sautent » pas. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

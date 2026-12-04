@@ -1,0 +1,74 @@
+/*
+ * Design tokens SmartWatt (Tailwind CSS v4 : @theme génère les utilitaires
+ * bg-*, text-*, border-*, rounded-*, shadow-*).
+ *
+ * Règle : une couleur = un flux d'énergie, partout (KPI, graphiques, diagramme).
+ *   - DEFAULT : traits, remplissages, icônes (pas forcément AA pour du texte)
+ *   - strong  : texte coloré sur fond clair (contraste ≥ 4,5:1 sur blanc)
+ *   - soft    : fond teinté (pastilles, icônes de cartes)
+ * Les mêmes valeurs existent côté JS dans styles/colors.js (Recharts, SVG).
+ */
+@theme {
+  /* Police : Manrope, chargée localement via @fontsource-variable */
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Flux d'énergie */
+  --color-solar: #f59e0b;
+  --color-solar-strong: #b45309;
+  --color-solar-soft: #fef6e4;
+  --color-load: #2563eb;
+  --color-load-strong: #1d4ed8;
+  --color-load-soft: #eaf1fe;
+  --color-battery: #10b981;
+  --color-battery-strong: #047857;
+  --color-battery-soft: #e7f8f1;
+  --color-grid: #8b5cf6;
+  --color-grid-strong: #6d28d9;
+  --color-grid-soft: #f2edfe;
+
+  /* États */
+  --color-success: #16a34a;
+  --color-success-strong: #15803d;
+  --color-success-soft: #ecfdf3;
+  --color-warning: #ea580c;
+  --color-warning-strong: #c2410c;
+  --color-warning-soft: #fff4eb;
+  --color-danger: #dc2626;
+  --color-danger-strong: #b91c1c;
+  --color-danger-soft: #fef1f1;
+  --color-info: #0284c7;
+  --color-info-strong: #0369a1;
+  --color-info-soft: #eef8fd;
+
+  /* Neutres : fond légèrement bleuté, surfaces blanches, 3 niveaux de texte */
+  --color-canvas: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-subtle: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-ink: #0f172a;        /* texte principal  — 17,9:1 sur blanc */
+  --color-ink-2: #3d4a5c;      /* texte secondaire —  9,0:1 */
+  --color-ink-3: #5a6678;      /* texte discret    —  5,9:1 (5,5:1 sur canvas) */
+
+  /* Marque : encre sombre + accent soleil (logo, menu actif) */
+  --color-brand: #0f172a;
+  --color-brand-hover: #1e293b;
+  --color-accent: #f59e0b;
+
+  /* Forme : un rayon, une ombre */
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px -2px rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.25);
+
+  --animate-flow: flow-dash 1.1s linear infinite;
+  --animate-live: live-pulse 2s ease-in-out infinite;
+
+  @keyframes flow-dash {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes live-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+}

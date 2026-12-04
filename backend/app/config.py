@@ -19,6 +19,10 @@ PRICE_IMPORT_PER_KWH = float(os.getenv("PRICE_IMPORT_PER_KWH", "0.20"))
 PRICE_EXPORT_PER_KWH = float(os.getenv("PRICE_EXPORT_PER_KWH", "0.08"))
 CURRENCY = os.getenv("CURRENCY", "€")
 DEFAULT_HOUSE_MAX_POWER_W = int(os.getenv("DEFAULT_HOUSE_MAX_POWER_W", "6000"))
+# Valeurs par défaut de GET /api/settings (identiques à l'ancien localStorage du frontend).
+DEFAULT_TARIFF_EUR_KWH = float(os.getenv("DEFAULT_TARIFF_EUR_KWH", "0.25"))
+DEFAULT_EXPORT_CREDIT_EUR_KWH = float(os.getenv("DEFAULT_EXPORT_CREDIT_EUR_KWH", "0"))
+DEFAULT_GRID_CO2_KG_KWH = float(os.getenv("DEFAULT_GRID_CO2_KG_KWH", "0.4"))
 
 
 def _cors_origins() -> list[str]:

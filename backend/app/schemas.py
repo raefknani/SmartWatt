@@ -88,3 +88,9 @@ class ScenarioIn(BaseModel):
         "surplus",
         "high_load",
     ]
+
+
+class TariffSettings(BaseModel):
+    tariff_eur_kwh: float = Field(ge=0, le=10)
+    export_credit_eur_kwh: float = Field(ge=0, le=10)
+    grid_co2_kg_kwh: float = Field(ge=0, le=5)

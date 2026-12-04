@@ -20,6 +20,7 @@ import { Button, PageHeader } from './components/ui'
 import ChatbotPage from './pages/ChatbotPage'
 import DashboardPage from './pages/DashboardPage'
 import DevicesPage from './pages/DevicesPage'
+import HistoryPage from './pages/HistoryPage'
 import { api } from './services/api'
 import { COLORS, dateTime, formatSimTime, hhmm, kwh, pct, watts } from './utils/format'
 
@@ -95,10 +96,6 @@ function App() {
   const [devices, setDevices] = useState([])
   const [rooms, setRooms] = useState([])
   const [alerts, setAlerts] = useState([])
-  const [energyHistory, setEnergyHistory] = useState([])
-  const [historyPeriod, setHistoryPeriod] = useState('day')
-  const [summary, setSummary] = useState(null)
-  const [summaryPeriod, setSummaryPeriod] = useState('today')
   const [importRate, setImportRate] = useState('0.25')
   const [exportRate, setExportRate] = useState('0')
   const [carbonFactor, setCarbonFactor] = useState('0.4')
@@ -139,19 +136,6 @@ function App() {
       setAlerts(await api.alerts(false, 50))
     } catch {
       setError('Impossible de charger les alertes.')
-    }
-  }
-
-  const refreshEnergyHistory = async (period = historyPeriod) => {
-    try {
-      const [points, totals] = await Promise.all([
-        api.energyHistory(period),
-        api.energySummary(summaryPeriod),
-      ])
-      setEnergyHistory(points.points || [])
-      setSummary(totals)
-    } catch {
-      setError("Impossible de charger l'historique.")
     }
   }
 
@@ -196,18 +180,8 @@ function App() {
     }
   }, [])
 
-  useEffect(() => {
-    refreshEnergyHistory(historyPeriod)
-  }, [historyPeriod, summaryPeriod])
 
   const activeAlerts = alerts.filter((alert) => !alert.acknowledged)
-  const estimatedCost = summary
-    ? summary.import_kwh * Number(importRate) - summary.export_kwh * Number(exportRate)
-    : null
-  const estimatedEmissions = summary ? summary.import_kwh * Number(carbonFactor) : null
-  const avoidedEmissions = summary
-    ? Math.max(summary.production_kwh - summary.export_kwh, 0) * Number(carbonFactor)
-    : null
 
   const saveThreshold = async (event) => {
     event.preventDefault()
@@ -315,82 +289,7 @@ function App() {
         <DevicesPage devices={devices} rooms={rooms} live={live} loaded={devicesLoaded} onRefresh={refreshDevices} />
       )}
 
-      {tab === 'history' && (
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <Tile title="Période" className="sm:col-span-2 xl:col-span-3">
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="mb-2 text-sm text-slate-500">Graphiques d'énergie</p>
-                <div className="flex flex-wrap gap-2">
-                  {['day', 'week', 'month'].map((period) => (
-                    <button key={period} type="button" onClick={() => setHistoryPeriod(period)} className={`rounded-lg px-3 py-2 ${historyPeriod === period ? 'bg-blue-600 text-white' : 'border border-blue-200 bg-blue-50 text-blue-700'}`}>
-                      {{ day: 'Jour', week: 'Semaine', month: 'Mois' }[period]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="text-sm text-slate-500">
-                Bilan, coût et carbone
-                <select value={summaryPeriod} onChange={(event) => setSummaryPeriod(event.target.value)} className="mt-1 block rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900">
-                  <option value="today">Aujourd'hui</option>
-                  <option value="yesterday">Hier</option>
-                  <option value="week">7 derniers jours</option>
-                  <option value="month">30 derniers jours</option>
-                </select>
-              </label>
-            </div>
-          </Tile>
-          {summary && (
-            <>
-              <Tile title="Consommation"><p className="mt-2 text-xl font-bold">{kwh(summary.consumption_kwh)}</p></Tile>
-              <Tile title="Production solaire"><p className="mt-2 text-xl font-bold">{kwh(summary.production_kwh)}</p></Tile>
-              <Tile title="Import / Export"><p className="mt-2 text-lg font-bold">{kwh(summary.import_kwh)} / {kwh(summary.export_kwh)}</p></Tile>
-              <Tile title="Coût énergétique estimé">
-                <p className="mt-2 text-xl font-bold text-blue-700">{euro.format(estimatedCost)}</p>
-                <p className="mt-2 text-sm text-slate-500">Après crédit estimé pour l'énergie exportée</p>
-              </Tile>
-              <Tile title="Émissions du réseau">
-                <p className="mt-2 text-xl font-bold">{decimal.format(estimatedEmissions)} kg</p>
-                <p className="mt-2 text-sm text-slate-500">CO₂ estimé pour l'électricité importée</p>
-              </Tile>
-              <Tile title="Émissions solaires évitées">
-                <p className="mt-2 text-xl font-bold text-good">{decimal.format(avoidedEmissions)} kg</p>
-                <p className="mt-2 text-sm text-slate-500">Estimation basée sur le solaire autoconsommé</p>
-              </Tile>
-            </>
-          )}
-          <Tile title="Évolution énergétique" className="sm:col-span-2 xl:col-span-3">
-            <div className="mt-2 h-52">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={energyHistory}>
-                  <CartesianGrid stroke="#dbeafe" vertical={false} />
-                  <XAxis dataKey="ts" stroke="#64748b" tickFormatter={(value) => hhmm(value)} />
-                  <YAxis stroke="#64748b" width={55} />
-                  <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #bfdbfe', color: '#0f172a' }} />
-                  <Line type="monotone" dataKey="pv_w" name="Solaire (W)" stroke={COLORS.solar} dot={false} />
-                  <Line type="monotone" dataKey="load_w" name="Charge (W)" stroke={COLORS.load} dot={false} />
-                  <Line type="monotone" dataKey="soc_pct" name="Batterie (%)" stroke={COLORS.battery} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </Tile>
-          {summary?.devices && (
-            <Tile title="Consommation par appareil" className="sm:col-span-2 xl:col-span-3">
-              <div className="mt-2 h-52">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={summary.devices}>
-                    <CartesianGrid stroke="#dbeafe" vertical={false} />
-                    <XAxis dataKey="name" stroke="#64748b" tick={{ fontSize: 11 }} />
-                    <YAxis stroke="#64748b" />
-                    <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #bfdbfe', color: '#0f172a' }} />
-                    <Bar dataKey="energy_kwh" name="Énergie (kWh)" fill={COLORS.load} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </Tile>
-          )}
-        </section>
-      )}
+      {tab === 'history' && <HistoryPage rates={{ importRate, exportRate, carbonFactor }} />}
 
       {tab === 'alerts' && (
         <section>

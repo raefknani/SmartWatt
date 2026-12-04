@@ -30,7 +30,7 @@ export function ChartTooltip({ active, payload, label, formatLabel = hhmm, forma
         <p key={entry.dataKey} className="flex items-center gap-2 text-ink-2">
           <span className="h-2 w-2 rounded-full" style={{ background: entry.color }} aria-hidden="true" />
           {entry.name}
-          <span className="num ml-auto pl-3 font-semibold text-ink">{formatValue(entry.value)}</span>
+          <span className="num ml-auto pl-3 font-semibold text-ink">{formatValue(entry.value, entry)}</span>
         </p>
       ))}
     </div>

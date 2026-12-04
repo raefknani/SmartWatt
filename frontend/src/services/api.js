@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { mockChatResponse, MOCK_SUGGESTIONS } from './chatMock'
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
   || (import.meta.env.PROD
@@ -9,6 +10,28 @@ const client = axios.create({
   baseURL: apiBaseUrl,
   timeout: 30000,
 })
+
+// VITE_CHAT_MOCK=true : réponses simulées conformes au contrat (sans backend).
+const useChatMock = import.meta.env.VITE_CHAT_MOCK === 'true'
+export const CHAT_HISTORY_LIMIT = 6
+
+/**
+ * Envoie une question au chatbot (POST /api/chat).
+ * Le serveur est sans état : on renvoie les 6 derniers messages pour qu'il
+ * puisse comprendre les relances (« et hier ? », « et lui ? »).
+ */
+export async function sendChatMessage(message, history = []) {
+  const recent = history.slice(-CHAT_HISTORY_LIMIT).map(({ role, content }) => ({ role, content }))
+  if (useChatMock) return mockChatResponse(message)
+  const response = await client.post('/chat', { message, history: recent })
+  return response.data
+}
+
+export async function fetchChatSuggestions() {
+  if (useChatMock) return { suggestions: MOCK_SUGGESTIONS }
+  const response = await client.get('/chat/suggestions')
+  return response.data
+}
 
 export const api = {
   async live() {
@@ -46,6 +69,10 @@ export const api = {
     client.post('/alerts/simulate-overload').then((response) => response.data),
   simulationState: () =>
     client.get('/simulation/state').then((response) => response.data),
+  settings: () => client.get('/settings').then((response) => response.data),
+  updateSettings: (data) => client.put('/settings', data).then((response) => response.data),
+  sendChatMessage,
+  chatSuggestions: fetchChatSuggestions,
   setScenario: (scenario) =>
     client.post('/simulation/scenario', { scenario }).then((response) => response.data),
 }

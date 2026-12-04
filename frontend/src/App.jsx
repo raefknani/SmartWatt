@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import ChatbotPage from './pages/ChatbotPage'
 import { api } from './services/api'
 import { COLORS, dateTime, hhmm, kwh, pct, watts } from './utils/format'
 
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   ['devices', '⌁', 'Appareils'],
   ['history', '▥', 'Historique'],
   ['alerts', '!', 'Alertes'],
+  ['assistant', '✦', 'Assistant'],
   ['settings', '⚙', 'Paramètres'],
 ]
 
@@ -611,6 +613,11 @@ function App() {
           </Tile>
         </section>
       )}
+
+      {/* Toujours monté (simplement masqué) pour conserver la conversation quand on change d'onglet. */}
+      <div hidden={tab !== 'assistant'}>
+        <ChatbotPage />
+      </div>
 
       {deviceEditor !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Éditeur d'appareil">
